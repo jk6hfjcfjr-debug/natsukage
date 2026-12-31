@@ -61,7 +61,7 @@ function planStreets(){
 const ground0=(x,z)=>natural(x,z);
 /* ---------- vehicles (local +z is the nose) ---------- */
 const CARC=[0xe8eae6,0xb9bec2,0x2f4a6a,0x8a2a2a,0xd8d0b0,0x3a5a48,0x222428,0x9fc0c8];
-function car(x,z,a,type,col){const y=ground(x,z);raise(x,z,a,y,g=>{const C=col??CARC[floor(rnd()*CARC.length)],DK=0x1a1c1e,GL=0x3a4a54,
+function car(x,z,a,type,col){const y=ground(x,z);if(MODELS.car){raise(x,z,a,y,()=>{model('car',1.7,type=='kei'?3.4:4.3,()=>wall(-.8,-1.8,.8,1.8,0,1.5))});return}raise(x,z,a,y,g=>{const C=col??CARC[floor(rnd()*CARC.length)],DK=0x1a1c1e,GL=0x3a4a54,
  [W,L]=type=='sedan'?[1.62,4.2]:type=='wagon'?[1.66,4.3]:[1.46,3.3];
  g.box(0,.32,0,W,.46,L,C,15);g.box(0,.24,0,W-.06,.12,L-.2,DK,4);
  const cz=type=='sedan'?-.15:type=='wagon'?-.55:-.3,cl=type=='sedan'?2.05:type=='wagon'?2.9:2.35,ch=type=='kei'?.82:.58;

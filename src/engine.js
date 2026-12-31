@@ -1,7 +1,9 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const cv=$('c'),gl=cv.getContext('webgl2',{antialias:true,powerPreference:'high-performance'});
-if(!gl){$('go').textContent='このブラウザはWebGL2に対応していません';throw new Error('nogl')}
+const cv=$('c');let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'})}catch(e){$('go').textContent='このブラウザはWebGL2に対応していません';throw e}
+renderer.autoClear=false;renderer.sortObjects=false;renderer.setClearColor(0,0);renderer.info.autoReset=false;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; /* affects loaded models only; the world shaders tone themselves */
 const {sin,cos,abs,min,max,floor,sqrt,hypot,PI,atan2}=Math;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,rr=(a,b)=>a+rnd()*(b-a);
@@ -41,28 +43,32 @@ class Geo{
   for(let i=0;i<n;i++)for(let k=0;k<n-2;k++){const sh=.85+hash(i+x,k+z)*.3,c2=col.map(v=>v*sh);this.tri(P(i,k),P(i,k+1),P(i+1,k+1),c2,m);this.tri(P(i,k),P(i+1,k+1),P(i+1,k),c2,m)}}
  mesh(){return mesh(new Float32Array(this.v))}
 }
-function mesh(data){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
- [[0,3,0],[1,3,12],[2,3,24],[3,2,36],[4,1,44]].forEach(([i,n,o])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,48,o)});
+/* every mesh is instanced (plain ones once, at the origin) so one shader serves all */
+const ONE=new THREE.InstancedInterleavedBuffer(new Float32Array([0,0,0,0,1,1,0,0]),8),U={};
+let worldMat;
+const free=b=>b.onUpload(function(){this.array=null}); /* keep the phone's memory low */
+function object(geo){const o=new THREE.Mesh(geo,worldMat||(worldMat=material(VS,FS)));o.frustumCulled=false;o.matrixAutoUpdate=o.matrixWorldAutoUpdate=false;return o}
+function geometry(attrs,iv,count){const g=new THREE.InstancedBufferGeometry();for(const k in attrs)g.setAttribute(k,attrs[k]);
+ g.setAttribute('iP',new THREE.InterleavedBufferAttribute(iv,4,0));g.setAttribute('iS',new THREE.InterleavedBufferAttribute(iv,4,4));g.instanceCount=count;return g}
+function mesh(data){const b=new THREE.InterleavedBuffer(data,12),A=(n,o)=>new THREE.InterleavedBufferAttribute(b,n,o),
+ attrs={position:A(3,0),aP:A(3,0),aN:A(3,3),aC:A(3,6),aU:A(2,9),aM:A(1,11)};
  let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<data.length;i+=12)for(let k=0;k<3;k++){mn[k]=min(mn[k],data[i+k]);mx[k]=max(mx[k],data[i+k])}
- gl.bindVertexArray(null);return{vao,buf:b,n:data.length/12,c:mn.map((v,k)=>(v+mx[k])/2),r:hypot(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])/2}}
+ free(b);const geo=geometry(attrs,ONE,1);return{attrs,geo,mesh:object(geo),n:data.length/12,c:mn.map((v,k)=>(v+mx[k])/2),r:hypot(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])/2}}
 /* instanced set: list of [x,y,z,rot,scale,tint] */
-function instanced(base,list){const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,base.buf);
- [[0,3,0],[1,3,12],[2,3,24],[3,2,36],[4,1,44]].forEach(([i,n,o])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,48,o)});
- const b=gl.createBuffer(),d=new Float32Array(list.length*8);list.forEach((p,i)=>d.set([p[0],p[1],p[2],p[3],p[4],p[5],hash(p[0],p[2])*6.28,0],i*8));
- gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);[5,6].forEach((i,k)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,k*16);gl.vertexAttribDivisor(i,1)});
- gl.bindVertexArray(null);return{vao,n:base.n,count:list.length}}
+function instanced(base,list){const d=new Float32Array(list.length*8);list.forEach((p,i)=>d.set([p[0],p[1],p[2],p[3],p[4],p[5],hash(p[0],p[2])*6.28,0],i*8));
+ const iv=new THREE.InstancedInterleavedBuffer(d,8);free(iv);const geo=geometry(base.attrs,iv,list.length);return{geo,mesh:object(geo),n:base.n,count:list.length}}
 
 /* ---------- shaders ---------- */
-function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,'#version 300 es\nprecision highp float;precision highp sampler2DShadow;\n'+s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}
- gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k]=gl.getUniformLocation(p,k)}return{p,u}}
+function material(vs,fs,extra,opt){const head='precision highp float;precision highp int;precision highp sampler2DShadow;\n';
+ return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:head+vs,fragmentShader:head+fs,uniforms:extra?Object.assign(Object.create(null),U,extra):U,side:THREE.DoubleSide,...opt})}
 const VS=`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec3 aC;layout(location=3)in vec2 aU;layout(location=4)in float aM;layout(location=5)in vec4 iP;layout(location=6)in vec4 iS;
-uniform mat4 uVP,uModel;uniform float uT,uWind;out vec3 vL,vW,vN,vC;out vec2 vU;flat out float vM;
+uniform mat4 modelMatrix,viewMatrix,projectionMatrix;uniform float uT,uWind;out vec3 vL,vW,vN,vC;out vec2 vU;flat out float vM;
 void main(){float c=cos(iP.w),s=sin(iP.w);mat3 R=mat3(c,0.,-s,0.,1.,0.,s,0.,c);vec3 p=R*(aP*iS.x)+iP.xyz;vec3 n=R*aN;
-vec4 w=uModel*vec4(p,1.);n=mat3(uModel)*n;
+vec4 w=modelMatrix*vec4(p,1.);n=mat3(modelMatrix)*n;
 float sw=0.;int m=int(aM+.5);if(m==20||m==21||m==22)sw=clamp((aP.y-.6)*.022,0.,.28)*(m==22?1.8:1.);else if(m==12)sw=aU.y*.16;else if(m==14)sw=aU.y*.1;
 if(sw>0.){float g=.6+.4*sin(uT*.37+w.x*.03+w.z*.04);float f=(sin(uT*1.6+w.x*.11+w.z*.13+iS.z)+.45*sin(uT*3.9+w.x*.7+w.z*.5+aP.y))*g;w.x+=f*sw*uWind;w.z+=f*sw*.5*uWind;}
 if(m==20||m==21)w.y+=sin(uT*5.+w.x*3.+w.z*2.)*.012*uWind;
-vL=aP;vW=w.xyz;vN=n;vC=aC*(iS.y);vU=aU;vM=aM;gl_Position=uVP*w;}`;
+vL=aP;vW=w.xyz;vN=n;vC=aC*(iS.y);vU=aU;vM=aM;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const COMMON=`uniform vec3 uSun,uSunCol,uZen,uHor,uCam;uniform float uT,uFog,uCloud,uNight;
 float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
@@ -198,10 +204,10 @@ col+=tone(uSunCol*pow(max(dot(r,uSun),0.),250.)*3.*(1.-uCloud));
 if(flow>0.){float foam=smoothstep(.72,.9,fb(vec2(p.x*1.4,p.y*.5+uT*.9)))*smoothstep(.55,1.,abs(vU.x-.5)*2.);col=mix(col,tone(uSunCol*.6+uZen*.5),foam*.7);}
 o=vec4(col,flow>0.?clamp(.55+fr+fogged(vec3(0),vW).r,0.,.96):.88);}`;
 /* rain streaks / spray / fireflies */
-const PVS=`layout(location=0)in vec3 a;uniform mat4 uVP;uniform vec3 uCam;uniform float uT,uKind;uniform vec3 uAt;out float va;
+const PVS=`layout(location=0)in vec3 a;uniform mat4 viewMatrix,projectionMatrix;uniform vec3 uCam;uniform float uT,uKind;uniform vec3 uAt;out float va;
 void main(){vec3 p;va=1.;
 if(uKind<.5){int k=gl_VertexID&1;vec3 s=a;vec3 q=vec3(s.x*40.,s.y*20.-uT*14.,s.z*40.);p=mod(q-uCam*vec3(1,1,1)+vec3(20,10,20),vec3(40,20,40))-vec3(20,10,20)+uCam;p.y+=float(k)*.5;va=.4;}
 else if(uKind<1.5){float t=fract(uT*.8+a.y);p=uAt+vec3((a.x-.5)*14.+(a.z-.5)*t*5.,sin(t*3.14)*3.*a.z,(a.z-.5)*3.+t*4.);va=(1.-t)*.6;}
 else{p=uCam+vec3((a.x-.5)*40.,0.,(a.z-.5)*40.);p.y=uAt.y+.4+a.y*1.8+sin(uT*.8+a.x*40.)*.3;p.x+=sin(uT*.4+a.z*30.);va=max(0.,sin(uT*2.+a.y*50.));}
-gl_Position=uVP*vec4(p,1.);gl_PointSize=clamp((uKind<1.5?60.:40.)/gl_Position.w,1.,12.);}`;
+gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);gl_PointSize=clamp((uKind<1.5?60.:40.)/gl_Position.w,1.,12.);}`;
 const PFS=`in float va;out vec4 o;uniform float uKind;void main(){if(uKind>.5&&length(gl_PointCoord-.5)>.5)discard;o=uKind<.5?vec4(.7,.76,.82,va*.6):uKind<1.5?vec4(.95,.98,1.,va):vec4(.8,1.,.35,va);}`;
