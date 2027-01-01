@@ -65,7 +65,6 @@ function defineRoads(){
  addRoad([[-134,150],[E(152),152,y1]],2.4,'g');addRoad([[W(152),152,y1],[W(152)-12,156],[W(152)-30,176],[W(152)-26,208]],2.4,'g');
  addRoad([[W(4),4,y1],[-215,14],[-262,0],[-300,22],[-332,24]],3.6,'a');
  /* station front and crossing to the fields */
- addRoad([[-8,10],[-13,22],[-11,31,0],[-6,33,0]],3.2);
  addRoad([[26,4],[38,22],[40,40,0],[41,58,0],[34,78],[38,104],[24,128],[30,160],[16,196],[34,228],[20,262]],4.2,'a',{line:true});
  townRoads(E);
  /* riverside road and gorge path */
@@ -180,8 +179,8 @@ function lotFree(x,z,a,hw,hd){const c=cos(a),s=sin(a);for(let i=-2;i<=2;i++)for(
  const me={x,z,c,s,hw:hw+.15,hd:hd+.15};return!pads.some(p=>boxHit(me,p))}
 function plan(){
  const at=(kind,x,z,a,w,d,opt={})=>{const y=0;reserve(x,z,a,w/2+.6,d/2+1.5,y);lots.push({kind,x,z,a,w,d,y,opt,hw:w/2+.6,hd:d/2+1.5})};
- at('shop',-25,19,.0,9,7,{name:'みどり商店',wall:0x7c5c40,roof:0x3f5550});
- at('diner',12,19,0,8,6.5,{name:'駅前食堂 はるや',wall:0xd9d0bc,roof:0x8a4434});
+ at('shop',-18.5,21,PI/2,9,7,{name:'みどり商店',wall:0x7c5c40,roof:0x3f5550});
+ at('diner',28,21,-PI/2,8,6.5,{name:'駅前食堂 はるや',wall:0xd9d0bc,roof:0x8a4434});
  at('ruin',258,-132,-2.2,8,6.5);
  planFarms();planStreets();
 }
@@ -401,7 +400,7 @@ function buildWorld(){
  plan();
  bakeHeight();buildRoads();townSigns();shopArt();buildHouses();
  /* station-front details */
- vending(-18.6,17,0,0);vending(-17,17,0,0,0x1d5aa8);post(3,18);bench(-4,0,22,0);
+ stationPlaza();
  buildStreets();
  infoSign(34,61,0,SG.town,2.2,1.2,'ようこそ 夏影町へ','山に囲まれた盆地の、小さな町。\n\n北：商店街と住宅地、夏影神社\n北東：小学校と星見山\n西：川と橋、古い社\n南：線路の向こうに田んぼ');
  infoSign(80,-124,-.6,SG.trail,2.4,.75,'星見山 登山口','山頂まで約二十分。\n途中の分かれ道の先に、町を見渡せる休み場があります。');

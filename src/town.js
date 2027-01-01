@@ -34,6 +34,7 @@ const FAC={post:[-6,-6.6,0,6.5,5.8],motors:[62,19,PI,9,9],gas:[124,17,PI,9,8.5],
  school:[172,-104,0,27,21],hall:[-66,-88,0,7,6],park:[-44,19,PI,8,7]};
 const farmhouses=[[-106,103,0],[62,103,0],[150,104,.1],[-34,133,PI],[76,163,0],[-108,170,.1],[150,163,PI],[20,206,0],[-52,61.5,PI]];
 function reserveTown(){
+ reserve(PLAZA.x,PLAZA.z,0,PLAZA.hw,PLAZA.hd,0);
  for(const k in FAC){const[x,z,a,hw,hd]=FAC[k],p=reserve(x,z,a,hw,hd,0);p.fac=k}
 }
 function planFarms(){
@@ -42,21 +43,20 @@ function planFarms(){
 function planStreets(){
  const pick=()=>{const k=rnd();return k<.14?'old':k<.64?'heisei':k<.76?'mortar':k<.94?'tin':'kura'};
  const names=[['かとう酒店',0x7c5c40,0x4d4a4a],['理容なつかげ',0xe4e1d6,0x41506a],['らーめん一番',0xe4d8c0,0x8a4434],['よしだ豆腐店',0xc7bda6,0x4d4a4a],['丸山電器',0xd9d0bc,0x41506a],['こばやし米店',0x7c5c40,0x55584e]];let ni=0;
- for(let pass=0;pass<3;pass++)for(const r of roads){if(r.kind=='t'||r.opt.profile||r.w<1.6)continue;const P=r.pts;let acc=rr(1,8),side=rnd()<.5?1:-1;
-  for(let i=1;i<P.length-1;i++){acc-=3;if(acc>0)continue;const[x,z]=P[i];if(x<-122||x>228||z<-100||z>40)continue;
-   const core=x>-78&&x<108&&z>-76&&z<34,main=r.w>5;
-   if(!core&&rnd()<(pass?.75:.4)){acc=rr(8,18);continue}
-   if(r.kind=='g'&&rnd()<.55){acc=rr(8,16);continue}
-   const dx=P[i+1][0]-P[i-1][0],dz=P[i+1][1]-P[i-1][1],l=hypot(dx,dz);
-   for(const s of[side,-side]){const nx=-dz/l*s,nz=dx/l*s;let type=pick(),w=rr(6.4,core?8.6:9.6),d=rr(5.2,6.8),opt={};if(type=='heisei'){w=rr(7,core?8.2:9);d=rr(5.5,6.4)}
-    if(main&&core&&ni<names.length&&rnd()<.7){const[name,wall,roof]=names[ni];type='shop';opt={name,wall,roof,sign:ni}}
-    if(type=='kura'){if(core&&pass<1)type='tin';else w=d=4.4}
+ for(let pass=0;pass<2;pass++)for(const r of roads){if(r.kind=='t'||r.opt.profile||r.w<2.2)continue;const P=r.pts,main=r.w>5;
+  for(const side of[1,-1]){let acc=pass?1:rr(1,4);
+   for(let i=1;i<P.length-1;i++){acc-=hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(acc>0)continue;const[x,z]=P[i];if(x<-122||x>228||z<-100||z>40)continue;
+    const core=x>-78&&x<108&&z>-76&&z<34;
+    if(!core&&rnd()<.3){acc=rr(10,22);continue}
+    const dx=P[i+1][0]-P[i-1][0],dz=P[i+1][1]-P[i-1][1],l=hypot(dx,dz),nx=-dz/l*side,nz=dx/l*side;
+    let type=pick(),w=rr(6.6,core?8.2:9.4),d=rr(5.4,6.4),opt={};if(type=='heisei'){w=rr(7,core?8.2:9);d=rr(5.5,6.2)}
+    if(main&&core&&ni<names.length&&rnd()<.75){const[name,wall,roof]=names[ni];type='shop';opt={name,wall,roof,sign:ni}}
+    if(type=='kura'){if(core)type='tin';else w=d=4.4}
     const shop=type=='shop',lau=!shop&&type!='kura'&&rnd()<.28;
-    const hw=w/2+(shop?.5:core?rr(.8,1.8):rr(1.4,4)),hd=d/2+(shop?1.6:core?rr(1.6,2.4):rr(2,3.6));
-    const off=r.w/2+hd+(shop?.3:core?.35:rr(.5,2.5)),cx=x+nx*off,cz=z+nz*off,a=atan2(-nx,-nz)+rr(-.04,.04);
-    if(abs(ground0(cx,cz)-P[i][2])>.7||!lotFree(cx,cz,a,hw,hd))continue;
-    reserve(cx,cz,a,hw,hd,P[i][2]);opt.laundry=lau;lots.push({kind:type,x:cx,z:cz,a,w,d,y:P[i][2],opt,hw,hd,core});if(shop)ni++;acc=core?rr(5,9):rr(12,24);break}
-   side=-side}}
+    const hw=w/2+(shop?.4:core?rr(.6,1.1):rr(1.4,2.6)),hd=d/2+(shop?1.6:core?1.8:2.4);
+    const off=r.w/2+hd+(main?.35:core?.3:.6),cx=x+nx*off,cz=z+nz*off,a=atan2(-nx,-nz);
+    if(abs(ground0(cx,cz)-P[i][2])>.7||!lotFree(cx,cz,a,hw,hd)){acc=.5;continue}
+    reserve(cx,cz,a,hw,hd,P[i][2]);opt.laundry=lau;lots.push({kind:type,x:cx,z:cz,a,w,d,y:P[i][2],opt,hw,hd,core});if(shop)ni++;acc=2*hw+(core?rr(.2,1.4):rr(3,12))}}}
 }
 const ground0=(x,z)=>natural(x,z);
 /* ---------- vehicles (local +z is the nose) ---------- */
@@ -164,16 +164,16 @@ function buildStreets(){
  for(const[x,z,a]of[[-97,-29,.8],[-67,2.5,2.4],[-17,-30.5,.7],[43,-30.5,-.7],[103,-.5,-2.3],[-67,-67,.8],[43,-68,-.8],[147,-.5,2.3],[97,-68,2.2],[-90,89,.8],[108,89,-.8]])if(freeSpot(x,z,.1))mirror(x,z,a);
  for(const x of[-70,-20,40,100,150,198]){roadSign(x-2.4,-1.6,PI,'stop')}for(const[x,z,a]of[[-84,9.5,-PI/2],[92,-1,PI/2],[36,92,0],[170,7,-PI/2]])if(roadAt(x,z)[0]>.1)roadSign(x,z,a,'lim');
  /* zebra crossings by the station road and the school */
- for(const x of[-14,44,100]){const r=roadAt(x,4);if(!r[2])continue;let zr=4,best=1e9;for(let q=-12;q<16;q+=.25){const rd=roadAt(x,q);if(rd[0]<best){best=rd[0];zr=q}}const g=geoAt(x,zr),y=roadAt(x,zr)[1];for(let k=-2.6;k<2.7;k+=.9)g.box(x,y+.03,zr+k,2.6,.012,.45,0xe8e6de,3)}
+ for(const x of[6,44,100]){const r=roadAt(x,4);if(!r[2])continue;let zr=4,best=1e9;for(let q=-12;q<16;q+=.25){const rd=roadAt(x,q);if(rd[0]<best){best=rd[0];zr=q}}const g=geoAt(x,zr),y=roadAt(x,zr)[1];for(let k=-2.6;k<2.7;k+=.9)g.box(x,y+.03,zr+k,2.6,.012,.45,0xe8e6de,3)}
  /* guard rails on the river side of the valley road */
  for(const r of roads){if(r.pts[0][0]<-120||r.pts[0][0]>-100)continue}
  {let prev=null;for(let z=-108;z<150;z+=2.4){const x=riverX(z)+rk(z)+15.2;if(abs(z-4)<6||abs(z-152)<5||abs(z-railZ(x))<5||roadAt(x,z)[0]<.05){prev=null;continue}const g=geoAt(x,z),y=ground(x,z);g.tube([x,y-.2,z],[x,y+.82,z],.06,.06,0xd6d8d4,15);if(prev){for(const h of[.5,.72])g.tube([prev[0],prev[1]+h,prev[2]],[x,y+h,z],.05,.05,0xd6d8d4,15,4);wall(min(prev[0],x)-.06,prev[2],max(prev[0],x)+.06,z,y-.3,y+.85)}prev=[x,y,z]}}
- /* bus stops, a telephone box, vending machines, faded signs */
- for(const[x,z]of[[14,8.6],[-76,9.8],[186,-1]]){if(!freeSpot(x,z,.1))continue;const g=geoAt(x,z),y=ground(x,z);g.tube([x,y,z],[x,y+2.2,z],.04,.04,0x555a5c,4);g.box(x,y,z,.55,.12,.55,0x8a877e,3);board(g,x,y+2.35,z,.7,.7,TSG.bus,0);circles.push([x,z,.3]);bench(x+1.5,y,z+.3,PI);act(x,y+1.5,z,'バス停を見る',()=>panel('夏影バス停','町営バス　夏影駅前ゆき\n7:12　10:40　13:40　17:05'))}
- {const x=-16.6,z=24,y=ground(x,z),g=geoAt(x,z);g.box(x,y,z,1.2,.12,1.2,0x8a877e,3);for(const s of[-.55,.55])for(const k of[-.55,.55])g.tube([x+s,y,z+k],[x+s,y+2.35,z+k],.035,.035,0xb8bcbe,15);
+ {const x=-13.6,z=31,y=ground(x,z),g=geoAt(x,z);g.box(x,y,z,1.2,.12,1.2,0x8a877e,3);for(const s of[-.55,.55])for(const k of[-.55,.55])g.tube([x+s,y,z+k],[x+s,y+2.35,z+k],.035,.035,0xb8bcbe,15);
   g.box(x,y+2.35,z,1.24,.22,1.24,0x2f7a50,15);board(g,x,y+2.46,z+.64,1.1,.18,TSG.tel,0,false);for(const s of[-.56,.56])g.box(x+s,y+.3,z,.02,2,1.06,0xa8c8cc,7);g.box(x,y+.3,z-.56,1.06,2,.02,0xa8c8cc,7);g.box(x,y+1,z-.35,.4,.55,.28,0x4a9a4a,15);g.box(x-.12,y+1.15,z-.19,.09,.34,.08,0x2a5a2a,15);wall(x-.6,z-.6,x+.6,z-.1,y,y+2.4);
   act(x,y+1.3,z+.5,'公衆電話',()=>panel('公衆電話','テレホンカードが使える緑の電話機。\n受話器は、まだ少しあたたかい。'))}
- for(const[x,z,a,col]of[[46,12.5,0,0x1d5aa8],[-52,-.6,0,0xc4202a],[104,-40,PI/2,0xe8e4da]])if(freeSpot(x,z,.2))vending(x,z,a,ground(x,z),col);
+ /* bus stops, a telephone box, vending machines, faded signs */
+ for(const[x,z]of[[-76,9.8],[186,-1]]){if(!freeSpot(x,z,.1))continue;const g=geoAt(x,z),y=ground(x,z);g.tube([x,y,z],[x,y+2.2,z],.04,.04,0x555a5c,4);g.box(x,y,z,.55,.12,.55,0x8a877e,3);board(g,x,y+2.35,z,.7,.7,TSG.bus,0);circles.push([x,z,.3]);bench(x+1.5,y,z+.3,PI);act(x,y+1.5,z,'バス停を見る',()=>panel('夏影バス停','町営バス　夏影駅前ゆき\n7:12　10:40　13:40　17:05'))}
+ for(const[x,z,a,col]of[[-52,-.6,0,0xc4202a],[104,-40,PI/2,0xe8e4da]])if(freeSpot(x,z,.2))vending(x,z,a,ground(x,z),col);
  for(const[x,z,a,uv]of[[-24.6,-8,0,'ad1'],[28.8,-5,0,'ad2']]){const g=geoAt(x,z);board(g,x,1.5,z,.4,1.1,TSG[uv],a)}
 }
 /* ---------- early-Heisei two-storey homes and shop-houses ---------- */

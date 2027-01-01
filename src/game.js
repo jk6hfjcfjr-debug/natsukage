@@ -163,7 +163,7 @@ function tap(x,y){if(!started||!VP)return;$('menu').hidden=true;let best,bd=90;f
 
 /* ---------- traffic: kei truck ---------- */
 let truck,truckX=20,truckD=1;
-const PARK=[-1.5,29,2.5];
+const PARK=[15.15,12.6,PI/2];
 function buildTruck(){circles.push([PARK[0]+cos(PARK[2])*.9,PARK[1]-sin(PARK[2])*.9,.8],[PARK[0]-cos(PARK[2])*.9,PARK[1]+sin(PARK[2])*.9,.8]);const g=new Geo(),W=0xf1f3f0,DK=0x17191b,glass=0x52646e,P=15,hw=.72;
  /* cab: extruded side profile with chamfered flanks */
  const prof=[[.42,.5],[1.66,.5],[1.73,.62],[1.73,1.08],[1.66,1.19],[1.42,1.78],[1.24,1.9],[.52,1.9],[.42,1.8]],cx=1.05,cy=1.15;
