@@ -6,6 +6,7 @@ const VEH={bike:PEDAL,cycle:PEDAL,
  sedan:spec('車',.81,2.1,15,4.5,1.25,1.23,-.15,.72,[1,1.5]),wagon:spec('車',.83,2.15,14,4,1.2,1.26,-.1,.74,[1,1.3]),taxi:spec('タクシー',.83,2.22,14,4.2,1.25,1.23,-.15,.72,[1,1.5]),
  truck:spec('軽トラ',.74,1.72,11,3.4,1.4,1.55,1,.66,null),bus:spec('バス',1.17,4.12,10,2.2,.8,1.95,3.1,1.08,null)};
 const vehicles=[];
+const pitchX=a=>{const c=cos(a),s=sin(a);return new Float32Array([1,0,0,0,0,c,-s,0,0,s,c,0,0,0,0,1])};
 const rollZ=(x,y,z,a)=>{const c=cos(a),s=sin(a);return new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,x,y,z,1])};
 function ringTube(g,cx,cy,cz,r,th,col,n,side){for(let i=0;i<n;i++){const a=i/n*PI*2,b=(i+1)/n*PI*2,P=t=>side?[cx,cy+sin(t)*r,cz+cos(t)*r]:[cx+cos(t)*r,cy+sin(t)*r,cz];g.tube(P(a),P(b),th,th,col,15,5)}}
 function bikeMeshes(col,basket){const B=new Geo(),F_=new Geo(),DK=0x1c1d1f,CH=0xc9cdd1,wheelAt=(g,z)=>{ringTube(g,0,.32,z,.3,.028,DK,18,1);ringTube(g,0,.32,z,.27,.008,CH,18,1);for(let i=0;i<8;i++){const a=i/8*PI*2;g.tube([0,.32,z],[0,.32+sin(a)*.27,z+cos(a)*.27],.004,.004,CH,15,3)}};
@@ -53,7 +54,11 @@ const vehicleAt=(x,z,r,skip)=>{for(const v of vehicles){if(v===skip||v===player.
 function vehicleHits(v,x,z,a){const s=sin(a),c=cos(a),y=ground(x,z),T=VEH[v.type];let mask=0;T.probe.forEach(([lx,lz],i)=>{const px=x+lx*c+lz*s,pz=z-lx*s+lz*c,g=player.ground(px,pz,v.y);
   if(g-v.y>(T.bike?.5:.62)||v.y-g>.9||abs(px)>470||abs(pz)>470||pz<265&&riverD(px,pz)<6.5&&g<waterY(pz)-.25||player.blocked(px,pz,max(y,g-.3))||vehicleAt(px,pz,.15,v))mask|=1<<i});return mask}
 const vehicleFits=(v,x,z,a)=>!vehicleHits(v,x,z,a);
-function mount(v){player.ride=v;player.seat=null;v.v=0;v.steer=0;player.yaw=v.a+PI;player.pitch=VEH[v.type].pitch;$('off').hidden=false;move=[0,0];toast('左を上で進む・下で止まる／バック・左右で曲がる')}
+/* nose-up angle of the road under a bicycle (bridges and decks included) */
+function slopeOf(v){const s=sin(v.a)*.6,c=cos(v.a)*.6,d=player.ground(v.x+s,v.z+c,v.y+.5)-player.ground(v.x-s,v.z-c,v.y+.5);return abs(d)>.8?0:clamp(Math.atan2(d,1.2),-.45,.45)}
+/* one tap = one push on the pedals */
+function pedal(){const v=player.ride;if(!v||!VEH[v.type].bike||time-v.last<.08)return;v.last=time;v.push=min(1.8,v.push+1.15*max(.15,1-max(0,v.v)/9))}
+function mount(v){player.ride=v;player.seat=null;v.v=0;v.steer=0;v.push=0;v.last=-9;v.held=0;v.tilt=slopeOf(v);player.yaw=v.a+PI;player.pitch=VEH[v.type].pitch;$('off').hidden=false;move=[0,0];if(VEH[v.type].bike){player.pitch+=v.tilt;toast('右を連打で漕ぐ・左で曲がる／左を下でブレーキ')}else toast('左を上で進む・下で止まる／バック・左右で曲がる')}
 function dismount(){const v=player.ride;if(!v)return;player.ride=null;$('off').hidden=true;v.v=0;v.steer=0;const s=sin(v.a),c=cos(v.a),side=VEH[v.type].bike?.65:1.15;
  for(const[lx,lz]of[[-side,0],[side,0],[-side,.9],[side,.9],[0,-VEH[v.type].hl-.6],[0,VEH[v.type].hl+.6],[0,0]]){const x=v.x+lx*c+lz*s,z=v.z-lx*s+lz*c;player.x=x;player.z=z;player.y=player.eye=player.ground(x,z,v.y+.3);if(!player.blocked(x,z,player.y))break}
  player.vx=player.vz=player.vy=0;player.pitch=0}
@@ -68,9 +73,17 @@ function vehicleActs(){if(player.ride||player.inTrain)return[];const out=[];
  if(!traffic.taken&&traffic.x!=null&&hypot(traffic.x-player.x,traffic.z-player.z)<6)out.push({x:traffic.x,y:traffic.y+1.3,z:traffic.z,range:4.5,label:'軽トラに乗る',fn:()=>{traffic.taken=true;mount(addVehicle('truck',traffic.x,traffic.z,traffic.a+PI/2,0xf1f3f0))}});
  return out}
 function drive(dt,mx,mz){const P=player,v=P.ride,T=VEH[v.type],thr=clamp(-mz*1.5,-1,1);
- if(thr>.15)v.v=v.v<0?min(0,v.v+dt*9):min(T.top*thr,v.v+T.acc*dt);else if(thr<-.15)v.v=v.v>0?max(0,v.v-dt*9):max(T.rev,v.v-2.5*dt);else v.v-=Math.sign(v.v)*min(abs(v.v),dt*(VEH[v.type].bike?.8:1.8));
+ if(T.bike){const slope=slopeOf(v),was=v.tilt;v.tilt=lerp(was,slope,min(1,dt*8));P.pitch+=v.tilt-was;
+  const give=min(v.push,v.push*dt*7+dt*.4);v.push-=give;v.v+=give;
+  /* gravity along the road: heavy uphill, free speed downhill */
+  v.v-=sin(slope)*7.5*dt;
+  const drag=(.35+.018*v.v*v.v)*dt;v.v-=Math.sign(v.v)*min(abs(v.v),drag);
+  if(thr<-.35){if(v.v>0)v.v=max(0,v.v-dt*8);else if((v.held+=dt)>.6)v.v=-1;else v.v=0}
+  else{v.held=0;if(abs(slope)<.07&&abs(v.v)<.25&&v.push<.05)v.v=0}
+  v.v=clamp(v.v,-3,13)}
+ else if(thr>.15)v.v=v.v<0?min(0,v.v+dt*9):min(T.top*thr,v.v+T.acc*dt);else if(thr<-.15)v.v=v.v>0?max(0,v.v-dt*9):max(T.rev,v.v-2.5*dt);else v.v-=Math.sign(v.v)*min(abs(v.v),dt*1.8);
  /* slopes slow the climb */
- const s=sin(v.a),c=cos(v.a),grade=clamp(ground(v.x+s,v.z+c)-ground(v.x-s,v.z-c),-1,1);if(abs(v.v)>.3)v.v-=grade*dt*(VEH[v.type].bike?1.8:1.2);
+ const s=sin(v.a),c=cos(v.a),grade=clamp(ground(v.x+s,v.z+c)-ground(v.x-s,v.z-c),-1,1);if(!T.bike&&abs(v.v)>.3)v.v-=grade*dt*1.2;
  v.steer+=(clamp(mx*1.3,-1,1)-v.steer)*min(1,dt*7);
  const da=-v.steer*T.turn*clamp(v.v/(2.5+abs(v.v)*.22),-1,1)*dt,a=v.a+da,nx=v.x+sin(a)*v.v*dt,nz=v.z+cos(a)*v.v*dt;
  if(abs(v.v)>.01){if(!(vehicleHits(v,nx,nz,a)&~vehicleHits(v,v.x,v.z,v.a))){v.x=nx;v.z=nz;v.a=a;P.yaw+=da}else{if(abs(v.v)>3)audio.burst(140,.35,.18);v.v*=-.15;if(abs(v.v)<.4)v.v=0}}
@@ -79,6 +92,6 @@ function drive(dt,mx,mz){const P=player,v=P.ride,T=VEH[v.type],thr=clamp(-mz*1.5
  P.cam=[P.x,v.y+T.eye+(VEH[v.type].bike?abs(sin(time*6))*.012*min(1,abs(v.v)/3):sin(time*31)*.002*abs(v.v)/6),P.z]}
 function drawVehicles(draw,mode,cx,cz,seen){for(const v of vehicles){const mine=v===player.ride,T=VEH[v.type],d=hypot(v.x-cx,v.z-cz);
   if(!mine&&(d>(mode!=0?45:T.bike?60:140)||!seen(v.x,v.y+1,v.z,T.hl+1)))continue;const M=trs(v.x,v.y,v.z,v.a);
-  if(T.bike){draw(v.body,M);draw(v.front,mul(M,trs(0,0,.4,-v.steer*.5)))}
+  if(T.bike){if(v.tilt==null)v.tilt=slopeOf(v);const B=mul(M,pitchX(v.tilt));draw(v.body,B);draw(v.front,mul(B,trs(0,0,.4,-v.steer*.5)))}
   else if(mine&&mode==0){const c=cabOf(v),Z=T.seat[1];draw(c.cab,mul(M,trs(0,0,Z,0)));draw(c.wheel,mul(M,mul(trs(T.seat[0],T.eye-.4,Z+.46,0),rollZ(0,0,0,v.steer*2.2))))}
   else{draw(v.body,v.type=='truck'?mul(M,trs(0,0,0,-PI/2)):M);if(v.fine&&mode==0&&d<40)draw(v.fine,M)}}}
