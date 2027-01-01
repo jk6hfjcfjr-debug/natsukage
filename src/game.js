@@ -104,11 +104,11 @@ const train={x:5,v:0,dir:1,state:'stop',wait:40,at:1,next:2,open:1,m:null,door:n
  schedule(i){const s=STATIONS[i];let t='';t+=this.state=='stop'&&this.at==i?'列車は停車中です。\n':'次の列車：およそ'+this.eta(i)+'秒後\n';return t+(i>0?'\n下り　'+STATIONS[i-1].name+' 方面':'')+(i<2?'\n上り　'+STATIONS[i+1].name+' 方面':'')+'\n\n単線を一編成が往復しています。'},
  eta(i){let at=this.at,dir=this.dir,t=this.state=='stop'?this.wait:abs(STATIONS[this.next].x-this.x)/16+4,pos=this.state=='stop'?at:this.next;if(this.state!='stop'){if(pos==i)return Math.round(t);t+=22}
   for(let k=0;k<6;k++){if(pos==2)dir=-1;else if(pos==0)dir=1;const n=pos+dir;t+=abs(STATIONS[n].x-STATIONS[pos].x)/16+4;pos=n;if(n==i)break;t+=22}return Math.round(t)},
- update(dt){if(this.state=='stop'){this.wait-=dt;this.open=min(1,this.open+dt);if(this.wait<0){if(this.at==2)this.dir=-1;else if(this.at==0)this.dir=1;this.next=this.at+this.dir;this.state='close';this.wait=2.5;audio.chime();if(player.inTrain||near(this.x,railZ(this.x),45))audio.say('扉が閉まります。次は、'+STATIONS[this.next].name+'です。')}}
-  else if(this.state=='close'){this.wait-=dt;this.open=max(0,this.open-dt*.8);if(this.wait<0){this.state='run';this.warned=false}}
+ update(dt){if(this.state=='stop'){this.wait-=dt;this.open=min(1,this.open+dt);if(this.wait<0){if(this.at==2)this.dir=-1;else if(this.at==0)this.dir=1;this.next=this.at+this.dir;this.state='close';this.wait=2.5;audio.chime();snd.door(snd.near());if(player.inTrain||near(this.x,railZ(this.x),45))audio.say('扉が閉まります。次は、'+STATIONS[this.next].name+'です。')}}
+  else if(this.state=='close'){this.wait-=dt;this.open=max(0,this.open-dt*.8);if(this.wait<0){this.state='run';this.warned=false;snd.air(snd.near())}}
   else{const dist=(STATIONS[this.next].x-this.x)*this.dir,target=min(19,sqrt(max(.4,dist)*1.7));this.v=this.v<target?min(target,this.v+dt*1.3):target;this.x+=this.dir*this.v*dt;
    if(!this.warned&&dist<130){this.warned=true;const s=STATIONS[this.next];if(player.inTrain)audio.say('まもなく、'+s.name+'、'+s.name+'です。'),toast('まもなく '+s.name);else if(near(s.x,railZ(s.x),60)){audio.chime();audio.say('まもなく、電車がまいります。黄色い線の内側でお待ちください。');toast('まもなく列車がまいります')}}
-   if(dist<.15){this.v=0;this.x=STATIONS[this.next].x;this.at=this.next;this.state='stop';this.wait=28;audio.burst(3000,.12,1.2);if(player.inTrain)toast(STATIONS[this.at].name+'駅　扉をタップで降車')}}}};
+   if(dist<.15){this.v=0;this.x=STATIONS[this.next].x;this.at=this.next;this.state='stop';this.wait=28;if(snd.buf.air){snd.air(snd.near());snd.door(snd.near()*.9)}else audio.burst(3000,.12,1.2);if(player.inTrain)toast(STATIONS[this.at].name+'駅　扉をタップで降車')}}}};
 const near=(x,z,r)=>hypot(player.x-x,player.z-z)<r;
 
 /* ---------- player ---------- */
@@ -328,16 +328,19 @@ function update(dt){
   else{const ahead=speed>.05?clamp((P.ground(P.x+P.vx/speed*.6,P.z+P.vz/speed*.6,P.y)-P.y)/.6,-3,3):0,slope=ahead>0?max(.3,1/(1+ahead*ahead*.9+ahead*.25)):min(1.08,1-ahead*.05),nx=P.x+P.vx*slope*dt,nz=P.z+P.vz*slope*dt;if(!P.move(nx,nz)&&!P.move(nx,P.z)&&!P.move(P.x,nz))P.vx=P.vz=0;
    const g=P.ground(P.x,P.z,P.y);if(P.y>g+.6){P.vy-=14*dt;P.y=max(g,P.y+P.vy*dt)}else{P.y=g;P.vy=0}
    P.eye=clamp(lerp(P.eye??P.y,P.y,min(1,dt*14)),P.y-.45,P.y+.45);
-   const old=P.bob;P.bob+=speed*slope*dt*1.9;if(speed>.6&&floor(P.bob/PI)!=floor(old/PI))audio.step(riverD(P.x,P.z)<9&&P.y<waterY(P.z)+.2?'water':P.y>ground(P.x,P.z)+.05?'wood':roadAt(P.x,P.z)[0]<0&&roadAt(P.x,P.z)[2].kind=='a'?'stone':'grass');
+   const old=P.bob;P.bob+=speed*slope*dt*1.9;if(speed>.6&&floor(P.bob/PI)!=floor(old/PI)){const R=roadAt(P.x,P.z),paved=R[0]<0&&R[2].kind=='a'||abs(P.x-PLAZA.x)<PLAZA.hw&&abs(P.z-PLAZA.z)<PLAZA.hd||abs(P.z-railZ(P.x))<5&&P.y>.5;
+     const surf=riverD(P.x,P.z)<9&&P.y<waterY(P.z)+.2?'water':paved?'stone':P.y>ground(P.x,P.z)+.05?'wood':'grass';if(!(surf=='stone'&&snd.step('asphalt')||surf=='grass'&&snd.step('grass')))audio.step(surf)}
    P.cam=[P.x,P.eye+1.58+abs(sin(P.bob))*.045*min(1,speed/3),P.z]}}
  /* soundscape */
  if(audio.c){const night=hour<4.8||hour>19.2,alt=P.y,inside=sheltered()?.45:1,pan=(x,z)=>{const dx=x-P.x,dz=z-P.z,d=hypot(dx,dz)||1;return(dx*cos(P.yaw)-dz*sin(P.yaw))/d};
-  audio.set('wind',(.04+alt*.0009+sin(time*.3)*.015)*W.wind*inside);audio.set('leaf',(.004+.006*max(0,sin(time*.47)+sin(time*.21)))*W.wind*inside);
+  const recorded=snd.set('wind',(.22+alt*.002+sin(time*.3)*.07)*min(1.6,W.wind)*inside*(P.inTrain?.2:1));
+  audio.set('wind',(.04+alt*.0009+sin(time*.3)*.015)*W.wind*inside*(recorded?.3:1));audio.set('leaf',recorded?0:(.004+.006*max(0,sin(time*.47)+sin(time*.21)))*W.wind*inside);
+  const nightRec=snd.set('night',night&&W.rain<.3?.8*inside*(P.inTrain?.25:1):0);
   const rx=riverX(P.z),rd=max(0,riverD(P.x,P.z));audio.set('river',.16/(1+(rd/14)**2),pan(rx,P.z));const fx=riverX(-299),fd=hypot(P.x-fx,P.z+299);audio.set('fall',.45/(1+(fd/22)**2),pan(fx,-299));
-  audio.set('rain',W.rain*(sheltered()?.07:.14));audio.set('roll',P.inTrain?train.v*.02:train.v*.03/(1+(hypot(P.x-train.x,P.z-railZ(train.x))/30)**2),P.inTrain?0:pan(train.x,railZ(train.x)));
-  if(P.inTrain&&train.v>2&&floor(time*train.v/12)!=floor((time-dt)*train.v/12)){audio.burst(240,.3,.09);audio.burst(210,.22,.09,.14)}
+  audio.set('rain',W.rain*(sheltered()?.07:.14));const trainRec=snd.train();audio.set('roll',trainRec?0:P.inTrain?train.v*.02:train.v*.03/(1+(hypot(P.x-train.x,P.z-railZ(train.x))/30)**2),P.inTrain?0:pan(train.x,railZ(train.x)));
+  if(!trainRec&&P.inTrain&&train.v>2&&floor(time*train.v/12)!=floor((time-dt)*train.v/12)){audio.burst(240,.3,.09);audio.burst(210,.22,.09,.14)}
   const day=hour>8&&hour<16.5&&W.rain<.1;audio.set('cic',day?(.02+.014*sin(time*.8)+.004*sin(time*43))*inside:0,.3);
-  if((birdT-=dt)<0){birdT=2+Math.random()*7;const pn=Math.random()*2-1;if(W.rain<.3){if(night){audio.frog(pn);birdT*=.3}else audio.bird(pn)}}
+  if((birdT-=dt)<0){birdT=2+Math.random()*7;const pn=Math.random()*2-1;if(W.rain<.3){if(night){if(!nightRec){audio.frog(pn);birdT*=.3}}else audio.bird(pn)}}
   if((cicT-=dt)<0){cicT=7+Math.random()*9;if(hour>16&&hour<19.3&&W.rain<.1)audio.higurashi(Math.random()*2-1)}
   const cross=abs(train.x-40)<110&&train.state=='run'&&(40-train.x)*train.dir>-18;
   if(cross&&(bellT-=dt)<0){bellT=.42;const d=hypot(P.x-40,P.z-railZ(40));this.ding=!this.ding;audio.tone(this.ding?750:700,.4,.14/(1+(d/28)**2),'square',null,0,pan(40,railZ(40)))}
@@ -355,9 +358,9 @@ function loop(t){requestAnimationFrame(loop);const real=(t-last)/1000||.016,dt=m
   const r=reachable(),tg=$('tag');let best,bd=1e9;for(const q of r){const d=hypot(q.p[0]-innerWidth/2,q.p[1]-innerHeight/2);if(d<bd){bd=d;best=q}}
   if(best){tg.hidden=false;tg.style.left=clamp(best.p[0],60,innerWidth-60)+'px';tg.style.top=best.p[1]+'px';tg.textContent=best.a.label}else tg.hidden=true}}
 async function boot(){try{await loadModels();buildWorld();train.build();buildTruck();buildVehicles();initGL();water.m=water.mesh();water.m.mesh.material=waterMat;buildMenu();player.cam=[0,10,100];
-  const go=$('go');go.disabled=false;go.textContent='町を歩く';go.onclick=()=>{started=true;$('title').hidden=true;$('hud').hidden=false;audio.start();toast('左で歩く ・ 右で見まわす ・ タップで触れる');player.cam=[player.x,player.y+1.6,player.z]};
+  const go=$('go');go.disabled=false;go.textContent='町を歩く';go.onclick=()=>{started=true;$('title').hidden=true;$('hud').hidden=false;audio.start();snd.load();toast('左で歩く ・ 右で見まわす ・ タップで触れる');player.cam=[player.x,player.y+1.6,player.z]};
   $('off').onclick=dismount;
   $('mb').onclick=()=>{$('menu').hidden=!$('menu').hidden;$('panel').hidden=true};
-  window.__g={vehicles,mount,dismount,callVehicle,pedal,sets,doors_:doors,terrain,statics,vegPlots,parked,wallBits,atlasUsed:()=>ay+arow,details,PARK,BR,paddies,roads,lots,walls,roadAt,ground,player,train,TRAIL,STATIONS,railZ,riverX,doors,train_acts:()=>trainActs(),set:(o)=>{if(o.hour!=null)hour=o.hour;if(o.w){wsel=o.w;autoW=false;[W.cloud,W.fog,W.rain,W.wet,W.wind]=WT[o.w]}},go:()=>go.onclick(),stat:()=>({statics:statics.length,lots:lots.length,roads:roads.length,sets:sets.length,paddies:paddies.length,err:renderer.getContext().getError(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,models:placed.length}),acts,update};
+  window.__g={vehicles,mount,dismount,callVehicle,pedal,snd,audio,sets,doors_:doors,terrain,statics,vegPlots,parked,wallBits,atlasUsed:()=>ay+arow,details,PARK,BR,paddies,roads,lots,walls,roadAt,ground,player,train,TRAIL,STATIONS,railZ,riverX,doors,train_acts:()=>trainActs(),set:(o)=>{if(o.hour!=null)hour=o.hour;if(o.w){wsel=o.w;autoW=false;[W.cloud,W.fog,W.rain,W.wet,W.wind]=WT[o.w]}},go:()=>go.onclick(),stat:()=>({statics:statics.length,lots:lots.length,roads:roads.length,sets:sets.length,paddies:paddies.length,err:renderer.getContext().getError(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,models:placed.length}),acts,update};
   requestAnimationFrame(loop)}catch(e){console.error(e);$('go').textContent='読み込みに失敗しました: '+e.message}}
 (document.fonts?Promise.race([document.fonts.load('bold 40px "Shippori Mincho"'),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).catch(()=>{}).then(()=>setTimeout(boot,30));
