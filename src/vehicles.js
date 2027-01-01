@@ -57,7 +57,7 @@ const vehicleFits=(v,x,z,a)=>!vehicleHits(v,x,z,a);
 /* nose-up angle of the road under a bicycle (bridges and decks included) */
 function slopeOf(v){const s=sin(v.a)*.6,c=cos(v.a)*.6,d=player.ground(v.x+s,v.z+c,v.y+.5)-player.ground(v.x-s,v.z-c,v.y+.5);return abs(d)>.8?0:clamp(Math.atan2(d,1.2),-.45,.45)}
 /* one tap = one push on the pedals */
-function pedal(){const v=player.ride;if(!v||!VEH[v.type].bike||time-v.last<.08)return;v.last=time;v.push=min(1.8,v.push+1.15*max(.15,1-max(0,v.v)/9))}
+function pedal(){const v=player.ride;if(!v||!VEH[v.type].bike||time-v.last<.08)return;v.last=time;v.push=min(1.4,v.push+.65*clamp(1-v.v/14,.4,1))}
 function mount(v){player.ride=v;player.seat=null;v.v=0;v.steer=0;v.push=0;v.last=-9;v.held=0;v.tilt=slopeOf(v);player.yaw=v.a+PI;player.pitch=VEH[v.type].pitch;$('off').hidden=false;move=[0,0];if(VEH[v.type].bike){player.pitch+=v.tilt;toast('右を連打で漕ぐ・左で曲がる／左を下でブレーキ')}else toast('左を上で進む・下で止まる／バック・左右で曲がる')}
 function dismount(){const v=player.ride;if(!v)return;player.ride=null;$('off').hidden=true;v.v=0;v.steer=0;const s=sin(v.a),c=cos(v.a),side=VEH[v.type].bike?.65:1.15;
  for(const[lx,lz]of[[-side,0],[side,0],[-side,.9],[side,.9],[0,-VEH[v.type].hl-.6],[0,VEH[v.type].hl+.6],[0,0]]){const x=v.x+lx*c+lz*s,z=v.z-lx*s+lz*c;player.x=x;player.z=z;player.y=player.eye=player.ground(x,z,v.y+.3);if(!player.blocked(x,z,player.y))break}
@@ -74,10 +74,11 @@ function vehicleActs(){if(player.ride||player.inTrain)return[];const out=[];
  return out}
 function drive(dt,mx,mz){const P=player,v=P.ride,T=VEH[v.type],thr=clamp(-mz*1.5,-1,1);
  if(T.bike){const slope=slopeOf(v),was=v.tilt;v.tilt=lerp(was,slope,min(1,dt*8));P.pitch+=v.tilt-was;
-  const give=min(v.push,v.push*dt*7+dt*.4);v.push-=give;v.v+=give;
+  const give=min(v.push,v.push*dt*7+dt*.4);v.push-=give;v.v=min(v.v+give,max(v.v,24/3.6));/* pedalling tops out at 24 km/h; only a descent goes faster */
   /* gravity along the road: heavy uphill, free speed downhill */
-  v.v-=sin(slope)*7.5*dt;
+  v.v-=sin(slope)*13*dt;
   const drag=(.35+.018*v.v*v.v)*dt;v.v-=Math.sign(v.v)*min(abs(v.v),drag);
+  if(time-v.last<.6&&slope>0&&thr>=-.35)v.v=max(v.v,1);/* still crawls up the steepest road while you keep tapping */
   if(thr<-.35){if(v.v>0)v.v=max(0,v.v-dt*8);else if((v.held+=dt)>.6)v.v=-1;else v.v=0}
   else{v.held=0;if(abs(slope)<.07&&abs(v.v)<.25&&v.push<.05)v.v=0}
   v.v=clamp(v.v,-3,13)}
