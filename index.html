@@ -60,17 +60,19 @@ const trs=(x,y,z,a)=>{const c=cos(a),s=sin(a);return new Float32Array([c,0,-s,0,
 const hex=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];
 let F=null;
 class Geo{
- constructor(){this.v=[]}
+ constructor(lod){this.v=[];this.lod=lod}
  vert(p,n,c,u,w,m){if(F){p=[F.x+p[0]*F.c+p[2]*F.s,F.y+p[1],F.z-p[0]*F.s+p[2]*F.c];n=[n[0]*F.c+n[2]*F.s,n[1],-n[0]*F.s+n[2]*F.c]}this.v.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],u,w,m)}
  tri(a,b,c,col,m,uv,ns){let n;if(!ns){const ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2],bx=c[0]-a[0],by=c[1]-a[1],bz=c[2]-a[2];n=[ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx];const l=hypot(...n)||1;n=n.map(v=>v/l)}
   const u=uv||[[0,0],[1,0],[1,1]];[a,b,c].forEach((p,i)=>this.vert(p,ns?ns[i]:n,col,u[i][0],u[i][1],m))}
  quad(a,b,c,d,col,m=0,uv){const u=uv||[[0,0],[1,0],[1,1],[0,1]];this.tri(a,b,c,col,m,[u[0],u[1],u[2]]);this.tri(a,c,d,col,m,[u[0],u[2],u[3]])}
  /* box centred at x,z with base y; yaw a */
- box(x,y,z,w,h,d,col,m=0,a=0){const c=cos(a),s=sin(a),P=(i,j,k)=>[x+i*w/2*c+k*d/2*s,y+j*h,z-i*w/2*s+k*d/2*c];col=typeof col=='number'?hex(col):col;
+ box(x,y,z,w,h,d,col,m=0,a=0){if(this.lod){const s=[abs(w),abs(h),abs(d)].sort((p,q)=>p-q);if(s[1]<.12||s[0]<.016)return fineAt(x,z).box(x,y,z,w,h,d,col,m,a)}
+  const c=cos(a),s=sin(a),P=(i,j,k)=>[x+i*w/2*c+k*d/2*s,y+j*h,z-i*w/2*s+k*d/2*c];col=typeof col=='number'?hex(col):col;
   const q=(p,r,t,u)=>this.quad(P(...p),P(...r),P(...t),P(...u),col,m);
   q([-1,0,1],[1,0,1],[1,1,1],[-1,1,1]);q([1,0,-1],[-1,0,-1],[-1,1,-1],[1,1,-1]);q([1,0,1],[1,0,-1],[1,1,-1],[1,1,1]);q([-1,0,-1],[-1,0,1],[-1,1,1],[-1,1,-1]);q([-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]);q([-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1])}
  /* tapered tube between two points */
- tube(a,b,r0,r1,col,m=0,n=7){col=typeof col=='number'?hex(col):col;let d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];const l=hypot(...d)||1;d=d.map(v=>v/l);const up=abs(d[1])>.9?[1,0,0]:[0,1,0];
+ tube(a,b,r0,r1,col,m=0,n=7){if(this.lod){const r=max(r0,r1);if(r<=.06&&r>=.016)return fineAt(a[0],a[2]).tube(a,b,r0,r1,col,m,n)}
+  col=typeof col=='number'?hex(col):col;let d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];const l=hypot(...d)||1;d=d.map(v=>v/l);const up=abs(d[1])>.9?[1,0,0]:[0,1,0];
   let s=[d[1]*up[2]-d[2]*up[1],d[2]*up[0]-d[0]*up[2],d[0]*up[1]-d[1]*up[0]];const sl=hypot(...s);s=s.map(v=>v/sl);const t=[d[1]*s[2]-d[2]*s[1],d[2]*s[0]-d[0]*s[2],d[0]*s[1]-d[1]*s[0]];
   for(let i=0;i<n;i++){const N=k=>{const q=k/n*PI*2;return [s[0]*cos(q)+t[0]*sin(q),s[1]*cos(q)+t[1]*sin(q),s[2]*cos(q)+t[2]*sin(q)]},n0=N(i),n1=N(i+1),P=(o,r,v)=>[o[0]+v[0]*r,o[1]+v[1]*r,o[2]+v[2]*r];
    const A=P(a,r0,n0),B=P(a,r0,n1),C=P(b,r1,n1),D=P(b,r1,n0);this.tri(A,B,C,col,m,null,[n0,n1,n1]);this.tri(A,C,D,col,m,null,[n0,n1,n0])}}
@@ -384,8 +386,10 @@ function ground(x,z){const fx=(x+480)/G,fz=(z+480)/G,i=floor(fx),j=floor(fz);if(
  const u=fx-i,v=fz-j,a=GH[j*GN+i],b=GH[j*GN+i+1],c=GH[(j+1)*GN+i],d=GH[(j+1)*GN+i+1];return u+v<1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)}
 
 /* ---------- world containers ---------- */
-const CH=96,chunks=new Map();
-const geoAt=(x,z)=>{const k=floor(x/CH)+','+floor(z/CH);let g=chunks.get(k);if(!g)chunks.set(k,g=new Geo());return g};
+const CH=48,chunks=new Map(),fineChunks=new Map(),fines=[];
+const geoAt=(x,z)=>{const k=floor(x/CH)+','+floor(z/CH);let g=chunks.get(k);if(!g)chunks.set(k,g=new Geo(true));return g};
+/* rails, slats, rafters: kept apart and drawn only when near (x,z are local inside raise) */
+const fineAt=(x,z)=>{const[a,b]=toW(x,z),k=floor(a/32)+','+floor(b/32);let g=fineChunks.get(k);if(!g)fineChunks.set(k,g=new Geo());return g};
 const walls=[],floors=[],circles=[],acts=[],doors=[],lamps=[],water=new Geo(),footprints=[];
 const toW=(x,z)=>F?[F.x+x*F.c+z*F.s,F.z-x*F.s+z*F.c]:[x,z];
 const loc=(f,x,z)=>f?[(x-f.x)*f.c-(z-f.z)*f.s,(x-f.x)*f.s+(z-f.z)*f.c]:[x,z];
@@ -875,7 +879,7 @@ function buildNature(){
  /* weeds rooted in and above the stone walls */
  for(const[bx,by,bz,tx,ty,tz]of wallBits){if(rnd()<.55)put('grass',[bx+rr(-.6,.6),by-.15,bz+rr(-.6,.6),rnd()*6,rr(.9,1.6),rr(.8,1.1)]);if(rnd()<.4)put('grass',[tx+rr(-.6,.6),ty,tz+rr(-.6,.6),rnd()*6,rr(.8,1.4),rr(.85,1.15)]);if(rnd()<.14)put('fern',[bx,lerp(by,ty,rr(.3,.7)),bz,rnd()*6,rr(.5,.9),rr(.7,1)]);if(rnd()<.06)put('shrub',[tx,ty-.2,tz,rnd()*6,rr(.6,1.1),rr(.8,1.1)])}
  for(const st of STATIONS)for(let i=0;i<750;i++){const x=st.x+rr(-24,30),R=railZ(st.x),z=R+2.3+rnd()*rnd()*7,y=ground(x,z),k=rnd();put(k<.16?'fy':k<.2?'susuki':'grass',[x,y-.02,z,rnd()*6,rr(.8,1.5),rr(.85,1.2)])}
- const supers=new Map(),crown=(c,h,r,y)=>{const g=new Geo();g.blob(0,y,0,r,h,r,c,30,.28,5);return g.mesh()},farP=[crown(0x2f5030,5.4,2.4,5.4),crown(0x4a6a2e,3.4,3.2,4.4)];
+ const supers=new Map(),crown=(c,h,r,y)=>{const g=new Geo();g.blob(0,y,0,r,h,r,c,30,.28,4);return g.mesh()},farP=[crown(0x2f5030,5.4,2.4,5.4),crown(0x4a6a2e,3.4,3.2,4.4)];
  for(const c of cells.values()){const t=c.type,p=P[t];let sup=null;
   if(t=='rice')for(let i=c.list.length-1;i>0;i--){const j=floor(rnd()*(i+1)),q=c.list[i];c.list[i]=c.list[j];c.list[j]=q}
   if(TREES[t]){const X=floor(c.x/128),Z=floor(c.z/128),k=X+','+Z;sup=supers.get(k);if(!sup)supers.set(k,sup={x:(X+.5)*128,z:(Z+.5)*128,lists:[[],[]],y:0,n:0});c.list.forEach((q,i)=>{if(i%2==0){sup.lists[t=='sugi'||t=='hinoki'?0:1].push([q[0],q[1],q[2],q[3],q[4]*1.4,q[5]]);sup.y+=q[1];sup.n++}})}
@@ -906,6 +910,7 @@ function buildTerrain(){
  /* height map for mountain shadows: 6m cells over 1536m */
  heightData=new Float32Array(256*256);for(let j=0;j<256;j++)for(let i=0;i<256;i++)heightData[j*256+i]=ground(i*6-765,j*6-765);
  for(const g of chunks.values())if(g.v.length)statics.push(g.mesh());chunks.clear();
+ for(const g of fineChunks.values())if(g.v.length)fines.push(g.mesh());fineChunks.clear();
  for(const g of detailChunks.values())if(g.v.length)details.push(g.mesh());detailChunks.clear();
 }
 /* ---------- cars: original designs, built from side profiles (+z is the nose) ---------- */
@@ -957,6 +962,28 @@ function miniOff(g,D,C){const W=1.4,h=W/2,GL=0x3f525c,DK=0x1d1f21,CH=0xc9cdd1,r=
  g.box(0,.76,1.55,.6,.23,.04,DK,15);for(let k=0;k<3;k++)g.box(0,.79+k*.066,1.575,.54,.024,.015,CH,15);
  g.box(0,.44,1.6,1.46,.2,.16,DK,15);g.box(0,.47,1.69,.33,.165,.01,0xe8d830,15);g.box(0,.44,-1.62,1.4,.18,.14,DK,15);g.box(.4,.64,-1.6,.33,.165,.012,0xe8d830,15);
  g.tube([-.14,1.03,-1.55],[-.14,1.03,-1.76],.34,.34,DK,0,16);g.tube([-.14,1.03,-1.76],[-.14,1.03,-1.8],.34,.22,DK,0,16);g.tube([-.14,1.03,-1.8],[-.14,1.03,-1.81],.22,.002,0x8a9094,15,16)}
+/* Natsukage taxi: a three-box saloon of the period in its own green livery */
+function taxi(x,z,a){raise(x,z,a,ground(x,z),g=>{const D=dtl(),W=1.62,h=W/2,GR=0x12903a,WH=0xf2f1ea,YE=0xffc814,DK=0x17191b,CH=0xd2d6da,GL=0x466068,r=.32;
+ prism(g,[[-2.14,.36],[2.14,.36],[2.18,.62],[2.12,.86],[.88,.98],[-1.34,.99],[-2.1,.95],[-2.18,.66]],W,GR,15,.02);
+ prism(g,[[-1.38,.98],[.9,.98],[.28,1.45],[-.92,1.45]],W-.12,GL,7,.07);
+ prism(g,[[-.98,1.45],[.32,1.45],[.18,1.52],[-.82,1.52]],W-.24,GR,15,.04);
+ for(const s of[-1,1]){const S=p=>[s*(h+.004),p[1],p[0]],side=(pts,col)=>face(g,pts.map(S),[s,0,0],col);
+  /* window frames, white band, slanted yellow flashes along the sill */
+  g.tube([s*(h-.06),.98,.9],[s*(h-.13),1.46,.28],.035,.03,GR,15,5);g.tube([s*(h-.06),.98,-1.36],[s*(h-.13),1.46,-.9],.07,.06,GR,15,5);g.box(s*(h-.095),.98,-.24,.035,.47,.09,DK,15);
+  side([[-2.12,.72],[2.1,.72],[2.08,.85],[-2.08,.88]],WH);side([[-1.05,.38],[.75,.38],[.75,.48],[-1.05,.48]],YE);
+  for(const k of[-.95,-.35,.25]){const q=[[k,.48],[k+.34,.48],[k+.12,.72],[k-.22,.72]].map(p=>[s*(h+.006),p[1],p[0]]);face(g,q,[s,0,0],YE)}
+  g.box(s*(h+.012),.56,0,.02,.06,2.4,DK,15);for(const k of[.86,-.24,-1.18])D.box(s*(h+.009),.42,k,.008,.54,.014,DK,15);for(const k of[-.02,-1])D.box(s*(h+.016),.8,k,.025,.035,.17,CH,15);
+  for(const k of[-1.38,1.36]){arch(g,s,h,k,r,DK,.04);wheel(g,D,s,h-.17,k,r)}
+  /* mirrors out on the front wings */
+  g.tube([s*(h-.14),.9,1.6],[s*(h-.03),1.08,1.6],.018,.018,DK,15,5);g.box(s*(h-.01),1.05,1.6,.15,.09,.1,CH,15);
+  g.box(s*.6,.66,2.15,.34,.17,.07,0xeef2f0,7);D.box(s*.74,.68,2.19,.08,.12,.01,0xe8a020,15);g.box(s*.62,.66,-2.17,.3,.17,.05,0xb82020,15);
+  g.box(s*.45,1.52,-.3,.14,.08,.14,0xf09018,6)}
+ g.box(0,.63,2.17,.76,.24,.04,CH,15);for(let k=0;k<5;k++)D.box(0,.655+k*.044,2.195,.72,.016,.01,DK,15);
+ for(const k of[-2.16,2.16])g.box(0,.34,k,W+.03,.24,.16,DK,15);g.box(0,.38,2.245,.33,.165,.01,0x2a7a50,15);g.box(0,.38,-2.245,.33,.165,.01,0x2a7a50,15);
+ /* roof lamp */
+ g.box(0,1.52,-.3,.44,.05,.2,GR,15);g.box(0,1.57,-.3,.38,.19,.15,0xf6f4e6,6);const t=sign(['夏影'],120,60,'#f6f4e6','#147a3c',42);for(const[k,rt]of[[-.222,0],[-.378,PI]])board(g,0,1.665,k,.34,.16,t,rt,false);
+ const n=sign(['夏影タクシー'],300,50,'#f2f1ea','#b02820',38);for(const s of[-1,1])board(D,s*(h+.018),.795,1.35,.7,.11,n,s*PI/2,false);
+ wall(-h,-2.2,h,2.2,0,1.5)})}
 function car(x,z,a,type,col){const y=ground(x,z);if(MODELS.car){raise(x,z,a,y,()=>{model('car',1.7,type=='kei'||type=='mini'?3.4:4.3,()=>wall(-.8,-1.8,.8,1.8,0,1.5))});return}
  if(type=='kei'&&col==null&&rnd()<.4)type='mini';
  raise(x,z,a,y,g=>{const D=dtl();if(type=='kei'||type=='mini'){const m=type=='mini',L=3.4,W=1.5;(m?miniOff:keiWagon)(g,D,col??(m?MINIC:KEIC)[floor(rnd()*5)]);wall(-W/2,-L/2,W/2,L/2,0,1.5);return}
@@ -1386,7 +1413,7 @@ function stationPlaza(){const{x,z,hw,hd}=PLAZA;
  });
  vending(x+10.6,z+10.2,PI,0,0xc4202a);vending(x+12.3,z+10.2,PI,0,0x1d5aa8);post(x+2.4,z+10);
  infoSign(x-9.4,z+10.4,PI,SG.town,1.8,1,'駅前の町内案内図','北：商店街と住宅地、夏影神社\n北東：小学校と星見山\n西：川と橋、古い社\n南：線路の向こうに田んぼ');
- for(const[a,c]of[[8.4,0x2a2c30],[12.8,0xd8c040]]){car(x+a,z+5.6,-PI/2,'sedan',c);raise(x+a,z+5.6,-PI/2,0,g=>{g.box(0,1.36,-.2,.5,.2,.22,0xf6f0d0,6);board(g,0,1.46,-.08,.44,.15,sign(['タクシー'],150,46,'#f6f0d0','#1a3a8a',28),0,false)})}
+ for(const a of[8.1,13.1])taxi(x+a,z+5.6,-PI/2);
  car(x+7.7,z-8.4,0,'kei',0x8fd0c2);car(x+12.7,z-8.4,PI,'mini',0xc3d43a);
 }
 /* ---------- audio (all synthesised) ---------- */
@@ -1625,8 +1652,9 @@ function draw(m,model){if(!model){list.push(m.mesh);return}const o=pool[used]||(
 function scene(vp,mode){ /* mode 0 main, 1 shadow, 2 reflection */
  const P=planes(vp),cx=player.cam[0],cz=player.cam[2];
  for(const t of terrain){const d=hypot(t.x-cx,t.z-cz),m=t.hi&&d<(mode==0?175:mode==1?110:0)*max(.75,quality)?t.hi:t.lo;if(mode==1&&(!t.hi||d>140))continue;if(mode==2&&(!t.hi||d>260))continue;if(vis(P,...m.c,m.r))draw(m)}
- for(const m of statics){const d=hypot(m.c[0]-cx,m.c[2]-cz)-m.r;if(d<(mode==1?80:mode==2?220:700)&&vis(P,...m.c,m.r))draw(m)}
+ for(const m of statics){const d=hypot(m.c[0]-cx,m.c[2]-cz)-m.r;if(d<(mode==1?60:mode==2?120:700)&&vis(P,...m.c,m.r))draw(m)}
  if(mode==0)for(const m of details)if(hypot(m.c[0]-cx,m.c[2]-cz)-m.r<55*max(.75,quality)&&vis(P,...m.c,m.r))draw(m);
+ if(mode==0)for(const m of fines)if(hypot(m.c[0]-cx,m.c[2]-cz)-m.r<60*max(.75,quality)&&vis(P,...m.c,m.r))draw(m);
  for(const d of doors)if(hypot(d.x-cx,d.z-cz)<90)draw(d.m,mul(trs(d.x,d.y,d.z,d.a),trs(-d.open*d.w*.96,0,0,0)));
  for(let i=0;i<CARS;i++){const c=train.car(i),mm=trs(c.x,0,c.z,c.a);if(!vis(P,c.x,2,c.z,9))continue;draw(train.m,mm);if(mode==0&&Math.hypot(c.x-cx,c.z-cz)<45)draw(train.inner,mm);if(!player.inTrain)draw(train.glass,mm);
    draw(train.cab,i==CARS-1?mm:mul(mm,trs(0,0,0,Math.PI)));if(i==0){draw(train.panto,mm);draw(train.bellows,mul(mm,trs(CARLEN/2,0,0,0)))}for(const s of[-1,1])for(const lx of[-4.2,4.2]){const off=s<0?train.open*(lx<0?-1.35:1.35):0;const dm=mul(mm,trs(lx+off,0,s*(off?1.53:1.45),0));draw(train.door,dm);if(!player.inTrain)draw(train.dglass,mul(dm,trs(0,0,s*.03,0)))}}
@@ -1638,8 +1666,8 @@ function scene(vp,mode){ /* mode 0 main, 1 shadow, 2 reflection */
  for(const s of sets){if(s.sup&&hypot(s.sup.x-cx,s.sup.z-cz)-90>farR)continue;const d=hypot(s.x-cx,s.z-cz)-s.S*.7,t=s.type,tree=s.lo!=null;let set;
   if(tree){const near=(mode==0?62:45)*quality;if(mode==1&&d>75)continue;if(mode==2&&d>240)continue;set=d<near&&mode!=2?s.hi:s.lo;if(d>900)continue}
   else if(t=='ricefar'){if(mode!=0||d<=36*quality||d>210*quality)continue;set=s.hi}
-  else{if(mode!=0&&!(mode==1&&t=='shrub'&&d<40))continue;const range=(t=='rice'?36:t=='grass'?44:t=='shrub'||t=='susuki'?120:t=='fern'?55:65)*quality;if(d>range)continue;set=s.hi}
-  if(!vis(P,s.x,s.y+4,s.z,s.S*.75+14+(tree?0:20)))continue;set.geo.instanceCount=t=='rice'&&d>24?set.count>>1:set.count;list.push(set.mesh)}
+  else{if(mode!=0&&!(mode==1&&t=='shrub'&&d<40))continue;const range=(t=='rice'?34:t=='grass'?38:t=='shrub'||t=='susuki'?120:t=='fern'?55:65)*quality;if(d>range)continue;set=s.hi}
+  if(!vis(P,s.x,s.y+4,s.z,s.S*.75+14+(tree?0:20)))continue;set.geo.instanceCount=t=='rice'&&d>19?set.count>>1:set.count;list.push(set.mesh)}
  if(mode==0)drawFar(P,cx,cz,farR)}
 function drawFar(P,cx,cz,farR){for(const s of farSets){const d=hypot(s.x-cx,s.z-cz)-90;if(d<=farR||d>1000||!vis(P,s.x,s.y+6,s.z,112))continue;for(const set of s.sets)list.push(set.mesh)}}
 function setCommon(s){const v=(n,a)=>U[n].value=a;
@@ -1659,8 +1687,9 @@ function render(){
  if(player.inTrain){const cc=train.car(player.car);lv.splice(12,4,cc.x,TF+2.2,cc.z,s.night*1.3)}U.uLamp.value=new Float32Array(lv);
  sunLight.position.set(...s.sun);sunLight.color.setRGB(...s.sc);sunLight.intensity=1.45*PI;sunLight.updateMatrixWorld();sunLight.target.updateMatrixWorld();
  skyLight.color.setRGB(...s.zen);skyLight.groundColor.setRGB(.17,.14,.09);skyLight.intensity=PI;skyLight.updateMatrixWorld();world.fog.color.setRGB(...s.hor);world.fog.far=clamp(1.6/max(W.fog,1e-4),120,900);
- /* shadow: refreshed every other frame */
- if(!(frameNo++&1)){
+ /* shadow and river reflection take turns, so no frame carries both */
+ const odd=frameNo++&1;
+ if(!odd){
   const span=55,fc=[e[0]+dir[0]*28,player.y,e[2]+dir[2]*28],snap=span*2/SH*4,c=fc.map(v=>Math.round(v/snap)*snap),ld=s.sun,eye=[c[0]+ld[0]*200,c[1]+ld[1]*200,c[2]+ld[2]*200];
   const lp=ortho(span,1,420),lview=lookDir(eye,ld.map(v=>-v)),light=mul(lp,lview);U.uLight.value.fromArray(light);
   U.uShadow.value=null;U.uDepthOnly.value=1;U.uClip.value=0;worldMat.polygonOffset=true;worldMat.polygonOffsetFactor=1.5;worldMat.polygonOffsetUnits=3;
@@ -1668,9 +1697,9 @@ function render(){
   renderer.setRenderTarget(shadowRT);renderer.clear();pass(shadowRT,lp,lview);
   for(const m of placed)m.traverse(o=>{if(o.isMesh)o.material=o.mat0});worldMat.polygonOffset=false}
  U.uShadow.value=shadowRT.depthTexture;U.uDepthOnly.value=0;
- /* planar reflection for the lower river */
- if(e[1]<45&&e[1]>0){const mir=new Float32Array(I);mir[5]=-1;const rview=mul(view,mir),rvp=mul(proj,rview);
-  U.uRef.value=null;U.uClip.value=1;U.uCam.value=[e[0],-e[1],e[2]];U.uInv.value=inv(rvp);begin(skyObj);scene(rvp,2);renderer.setRenderTarget(refRT);renderer.clear();pass(refRT,proj,rview);U.uClip.value=0;U.uCam.value=e}
+ /* planar reflection for the lower river; away from the water a sky-only image is enough */
+ if((odd||frameNo<3)&&e[1]<45&&e[1]>0){const mir=new Float32Array(I);mir[5]=-1;const rview=mul(view,mir),rvp=mul(proj,rview),wet=abs(e[0]-riverX(e[2]))<90;
+  U.uRef.value=null;U.uClip.value=1;U.uCam.value=[e[0],-e[1],e[2]];U.uInv.value=inv(rvp);begin(skyObj);if(wet)scene(rvp,2);renderer.setRenderTarget(refRT);renderer.clear();pass(refRT,proj,rview);U.uClip.value=0;U.uCam.value=e}
  /* main view: sky, world, then water and particles */
  U.uRef.value=refRT.texture;U.uRes.value=[w,h];U.uInv.value=inv(VP);
  begin(skyObj,sunLight,skyLight);scene(VP,0);list.push(water.m.mesh);

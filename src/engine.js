@@ -24,17 +24,19 @@ const trs=(x,y,z,a)=>{const c=cos(a),s=sin(a);return new Float32Array([c,0,-s,0,
 const hex=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];
 let F=null;
 class Geo{
- constructor(){this.v=[]}
+ constructor(lod){this.v=[];this.lod=lod}
  vert(p,n,c,u,w,m){if(F){p=[F.x+p[0]*F.c+p[2]*F.s,F.y+p[1],F.z-p[0]*F.s+p[2]*F.c];n=[n[0]*F.c+n[2]*F.s,n[1],-n[0]*F.s+n[2]*F.c]}this.v.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],u,w,m)}
  tri(a,b,c,col,m,uv,ns){let n;if(!ns){const ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2],bx=c[0]-a[0],by=c[1]-a[1],bz=c[2]-a[2];n=[ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx];const l=hypot(...n)||1;n=n.map(v=>v/l)}
   const u=uv||[[0,0],[1,0],[1,1]];[a,b,c].forEach((p,i)=>this.vert(p,ns?ns[i]:n,col,u[i][0],u[i][1],m))}
  quad(a,b,c,d,col,m=0,uv){const u=uv||[[0,0],[1,0],[1,1],[0,1]];this.tri(a,b,c,col,m,[u[0],u[1],u[2]]);this.tri(a,c,d,col,m,[u[0],u[2],u[3]])}
  /* box centred at x,z with base y; yaw a */
- box(x,y,z,w,h,d,col,m=0,a=0){const c=cos(a),s=sin(a),P=(i,j,k)=>[x+i*w/2*c+k*d/2*s,y+j*h,z-i*w/2*s+k*d/2*c];col=typeof col=='number'?hex(col):col;
+ box(x,y,z,w,h,d,col,m=0,a=0){if(this.lod){const s=[abs(w),abs(h),abs(d)].sort((p,q)=>p-q);if(s[1]<.12||s[0]<.016)return fineAt(x,z).box(x,y,z,w,h,d,col,m,a)}
+  const c=cos(a),s=sin(a),P=(i,j,k)=>[x+i*w/2*c+k*d/2*s,y+j*h,z-i*w/2*s+k*d/2*c];col=typeof col=='number'?hex(col):col;
   const q=(p,r,t,u)=>this.quad(P(...p),P(...r),P(...t),P(...u),col,m);
   q([-1,0,1],[1,0,1],[1,1,1],[-1,1,1]);q([1,0,-1],[-1,0,-1],[-1,1,-1],[1,1,-1]);q([1,0,1],[1,0,-1],[1,1,-1],[1,1,1]);q([-1,0,-1],[-1,0,1],[-1,1,1],[-1,1,-1]);q([-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]);q([-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1])}
  /* tapered tube between two points */
- tube(a,b,r0,r1,col,m=0,n=7){col=typeof col=='number'?hex(col):col;let d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];const l=hypot(...d)||1;d=d.map(v=>v/l);const up=abs(d[1])>.9?[1,0,0]:[0,1,0];
+ tube(a,b,r0,r1,col,m=0,n=7){if(this.lod){const r=max(r0,r1);if(r<=.06&&r>=.016)return fineAt(a[0],a[2]).tube(a,b,r0,r1,col,m,n)}
+  col=typeof col=='number'?hex(col):col;let d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];const l=hypot(...d)||1;d=d.map(v=>v/l);const up=abs(d[1])>.9?[1,0,0]:[0,1,0];
   let s=[d[1]*up[2]-d[2]*up[1],d[2]*up[0]-d[0]*up[2],d[0]*up[1]-d[1]*up[0]];const sl=hypot(...s);s=s.map(v=>v/sl);const t=[d[1]*s[2]-d[2]*s[1],d[2]*s[0]-d[0]*s[2],d[0]*s[1]-d[1]*s[0]];
   for(let i=0;i<n;i++){const N=k=>{const q=k/n*PI*2;return [s[0]*cos(q)+t[0]*sin(q),s[1]*cos(q)+t[1]*sin(q),s[2]*cos(q)+t[2]*sin(q)]},n0=N(i),n1=N(i+1),P=(o,r,v)=>[o[0]+v[0]*r,o[1]+v[1]*r,o[2]+v[2]*r];
    const A=P(a,r0,n0),B=P(a,r0,n1),C=P(b,r1,n1),D=P(b,r1,n0);this.tri(A,B,C,col,m,null,[n0,n1,n1]);this.tri(A,C,D,col,m,null,[n0,n1,n0])}}

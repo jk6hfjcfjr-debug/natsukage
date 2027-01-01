@@ -47,6 +47,28 @@ function miniOff(g,D,C){const W=1.4,h=W/2,GL=0x3f525c,DK=0x1d1f21,CH=0xc9cdd1,r=
  g.box(0,.76,1.55,.6,.23,.04,DK,15);for(let k=0;k<3;k++)g.box(0,.79+k*.066,1.575,.54,.024,.015,CH,15);
  g.box(0,.44,1.6,1.46,.2,.16,DK,15);g.box(0,.47,1.69,.33,.165,.01,0xe8d830,15);g.box(0,.44,-1.62,1.4,.18,.14,DK,15);g.box(.4,.64,-1.6,.33,.165,.012,0xe8d830,15);
  g.tube([-.14,1.03,-1.55],[-.14,1.03,-1.76],.34,.34,DK,0,16);g.tube([-.14,1.03,-1.76],[-.14,1.03,-1.8],.34,.22,DK,0,16);g.tube([-.14,1.03,-1.8],[-.14,1.03,-1.81],.22,.002,0x8a9094,15,16)}
+/* Natsukage taxi: a three-box saloon of the period in its own green livery */
+function taxi(x,z,a){raise(x,z,a,ground(x,z),g=>{const D=dtl(),W=1.62,h=W/2,GR=0x12903a,WH=0xf2f1ea,YE=0xffc814,DK=0x17191b,CH=0xd2d6da,GL=0x466068,r=.32;
+ prism(g,[[-2.14,.36],[2.14,.36],[2.18,.62],[2.12,.86],[.88,.98],[-1.34,.99],[-2.1,.95],[-2.18,.66]],W,GR,15,.02);
+ prism(g,[[-1.38,.98],[.9,.98],[.28,1.45],[-.92,1.45]],W-.12,GL,7,.07);
+ prism(g,[[-.98,1.45],[.32,1.45],[.18,1.52],[-.82,1.52]],W-.24,GR,15,.04);
+ for(const s of[-1,1]){const S=p=>[s*(h+.004),p[1],p[0]],side=(pts,col)=>face(g,pts.map(S),[s,0,0],col);
+  /* window frames, white band, slanted yellow flashes along the sill */
+  g.tube([s*(h-.06),.98,.9],[s*(h-.13),1.46,.28],.035,.03,GR,15,5);g.tube([s*(h-.06),.98,-1.36],[s*(h-.13),1.46,-.9],.07,.06,GR,15,5);g.box(s*(h-.095),.98,-.24,.035,.47,.09,DK,15);
+  side([[-2.12,.72],[2.1,.72],[2.08,.85],[-2.08,.88]],WH);side([[-1.05,.38],[.75,.38],[.75,.48],[-1.05,.48]],YE);
+  for(const k of[-.95,-.35,.25]){const q=[[k,.48],[k+.34,.48],[k+.12,.72],[k-.22,.72]].map(p=>[s*(h+.006),p[1],p[0]]);face(g,q,[s,0,0],YE)}
+  g.box(s*(h+.012),.56,0,.02,.06,2.4,DK,15);for(const k of[.86,-.24,-1.18])D.box(s*(h+.009),.42,k,.008,.54,.014,DK,15);for(const k of[-.02,-1])D.box(s*(h+.016),.8,k,.025,.035,.17,CH,15);
+  for(const k of[-1.38,1.36]){arch(g,s,h,k,r,DK,.04);wheel(g,D,s,h-.17,k,r)}
+  /* mirrors out on the front wings */
+  g.tube([s*(h-.14),.9,1.6],[s*(h-.03),1.08,1.6],.018,.018,DK,15,5);g.box(s*(h-.01),1.05,1.6,.15,.09,.1,CH,15);
+  g.box(s*.6,.66,2.15,.34,.17,.07,0xeef2f0,7);D.box(s*.74,.68,2.19,.08,.12,.01,0xe8a020,15);g.box(s*.62,.66,-2.17,.3,.17,.05,0xb82020,15);
+  g.box(s*.45,1.52,-.3,.14,.08,.14,0xf09018,6)}
+ g.box(0,.63,2.17,.76,.24,.04,CH,15);for(let k=0;k<5;k++)D.box(0,.655+k*.044,2.195,.72,.016,.01,DK,15);
+ for(const k of[-2.16,2.16])g.box(0,.34,k,W+.03,.24,.16,DK,15);g.box(0,.38,2.245,.33,.165,.01,0x2a7a50,15);g.box(0,.38,-2.245,.33,.165,.01,0x2a7a50,15);
+ /* roof lamp */
+ g.box(0,1.52,-.3,.44,.05,.2,GR,15);g.box(0,1.57,-.3,.38,.19,.15,0xf6f4e6,6);const t=sign(['夏影'],120,60,'#f6f4e6','#147a3c',42);for(const[k,rt]of[[-.222,0],[-.378,PI]])board(g,0,1.665,k,.34,.16,t,rt,false);
+ const n=sign(['夏影タクシー'],300,50,'#f2f1ea','#b02820',38);for(const s of[-1,1])board(D,s*(h+.018),.795,1.35,.7,.11,n,s*PI/2,false);
+ wall(-h,-2.2,h,2.2,0,1.5)})}
 function car(x,z,a,type,col){const y=ground(x,z);if(MODELS.car){raise(x,z,a,y,()=>{model('car',1.7,type=='kei'||type=='mini'?3.4:4.3,()=>wall(-.8,-1.8,.8,1.8,0,1.5))});return}
  if(type=='kei'&&col==null&&rnd()<.4)type='mini';
  raise(x,z,a,y,g=>{const D=dtl();if(type=='kei'||type=='mini'){const m=type=='mini',L=3.4,W=1.5;(m?miniOff:keiWagon)(g,D,col??(m?MINIC:KEIC)[floor(rnd()*5)]);wall(-W/2,-L/2,W/2,L/2,0,1.5);return}

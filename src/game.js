@@ -234,8 +234,9 @@ function draw(m,model){if(!model){list.push(m.mesh);return}const o=pool[used]||(
 function scene(vp,mode){ /* mode 0 main, 1 shadow, 2 reflection */
  const P=planes(vp),cx=player.cam[0],cz=player.cam[2];
  for(const t of terrain){const d=hypot(t.x-cx,t.z-cz),m=t.hi&&d<(mode==0?175:mode==1?110:0)*max(.75,quality)?t.hi:t.lo;if(mode==1&&(!t.hi||d>140))continue;if(mode==2&&(!t.hi||d>260))continue;if(vis(P,...m.c,m.r))draw(m)}
- for(const m of statics){const d=hypot(m.c[0]-cx,m.c[2]-cz)-m.r;if(d<(mode==1?80:mode==2?220:700)&&vis(P,...m.c,m.r))draw(m)}
+ for(const m of statics){const d=hypot(m.c[0]-cx,m.c[2]-cz)-m.r;if(d<(mode==1?60:mode==2?120:700)&&vis(P,...m.c,m.r))draw(m)}
  if(mode==0)for(const m of details)if(hypot(m.c[0]-cx,m.c[2]-cz)-m.r<55*max(.75,quality)&&vis(P,...m.c,m.r))draw(m);
+ if(mode==0)for(const m of fines)if(hypot(m.c[0]-cx,m.c[2]-cz)-m.r<60*max(.75,quality)&&vis(P,...m.c,m.r))draw(m);
  for(const d of doors)if(hypot(d.x-cx,d.z-cz)<90)draw(d.m,mul(trs(d.x,d.y,d.z,d.a),trs(-d.open*d.w*.96,0,0,0)));
  for(let i=0;i<CARS;i++){const c=train.car(i),mm=trs(c.x,0,c.z,c.a);if(!vis(P,c.x,2,c.z,9))continue;draw(train.m,mm);if(mode==0&&Math.hypot(c.x-cx,c.z-cz)<45)draw(train.inner,mm);if(!player.inTrain)draw(train.glass,mm);
    draw(train.cab,i==CARS-1?mm:mul(mm,trs(0,0,0,Math.PI)));if(i==0){draw(train.panto,mm);draw(train.bellows,mul(mm,trs(CARLEN/2,0,0,0)))}for(const s of[-1,1])for(const lx of[-4.2,4.2]){const off=s<0?train.open*(lx<0?-1.35:1.35):0;const dm=mul(mm,trs(lx+off,0,s*(off?1.53:1.45),0));draw(train.door,dm);if(!player.inTrain)draw(train.dglass,mul(dm,trs(0,0,s*.03,0)))}}
@@ -247,8 +248,8 @@ function scene(vp,mode){ /* mode 0 main, 1 shadow, 2 reflection */
  for(const s of sets){if(s.sup&&hypot(s.sup.x-cx,s.sup.z-cz)-90>farR)continue;const d=hypot(s.x-cx,s.z-cz)-s.S*.7,t=s.type,tree=s.lo!=null;let set;
   if(tree){const near=(mode==0?62:45)*quality;if(mode==1&&d>75)continue;if(mode==2&&d>240)continue;set=d<near&&mode!=2?s.hi:s.lo;if(d>900)continue}
   else if(t=='ricefar'){if(mode!=0||d<=36*quality||d>210*quality)continue;set=s.hi}
-  else{if(mode!=0&&!(mode==1&&t=='shrub'&&d<40))continue;const range=(t=='rice'?36:t=='grass'?44:t=='shrub'||t=='susuki'?120:t=='fern'?55:65)*quality;if(d>range)continue;set=s.hi}
-  if(!vis(P,s.x,s.y+4,s.z,s.S*.75+14+(tree?0:20)))continue;set.geo.instanceCount=t=='rice'&&d>24?set.count>>1:set.count;list.push(set.mesh)}
+  else{if(mode!=0&&!(mode==1&&t=='shrub'&&d<40))continue;const range=(t=='rice'?34:t=='grass'?38:t=='shrub'||t=='susuki'?120:t=='fern'?55:65)*quality;if(d>range)continue;set=s.hi}
+  if(!vis(P,s.x,s.y+4,s.z,s.S*.75+14+(tree?0:20)))continue;set.geo.instanceCount=t=='rice'&&d>19?set.count>>1:set.count;list.push(set.mesh)}
  if(mode==0)drawFar(P,cx,cz,farR)}
 function drawFar(P,cx,cz,farR){for(const s of farSets){const d=hypot(s.x-cx,s.z-cz)-90;if(d<=farR||d>1000||!vis(P,s.x,s.y+6,s.z,112))continue;for(const set of s.sets)list.push(set.mesh)}}
 function setCommon(s){const v=(n,a)=>U[n].value=a;
@@ -268,8 +269,9 @@ function render(){
  if(player.inTrain){const cc=train.car(player.car);lv.splice(12,4,cc.x,TF+2.2,cc.z,s.night*1.3)}U.uLamp.value=new Float32Array(lv);
  sunLight.position.set(...s.sun);sunLight.color.setRGB(...s.sc);sunLight.intensity=1.45*PI;sunLight.updateMatrixWorld();sunLight.target.updateMatrixWorld();
  skyLight.color.setRGB(...s.zen);skyLight.groundColor.setRGB(.17,.14,.09);skyLight.intensity=PI;skyLight.updateMatrixWorld();world.fog.color.setRGB(...s.hor);world.fog.far=clamp(1.6/max(W.fog,1e-4),120,900);
- /* shadow: refreshed every other frame */
- if(!(frameNo++&1)){
+ /* shadow and river reflection take turns, so no frame carries both */
+ const odd=frameNo++&1;
+ if(!odd){
   const span=55,fc=[e[0]+dir[0]*28,player.y,e[2]+dir[2]*28],snap=span*2/SH*4,c=fc.map(v=>Math.round(v/snap)*snap),ld=s.sun,eye=[c[0]+ld[0]*200,c[1]+ld[1]*200,c[2]+ld[2]*200];
   const lp=ortho(span,1,420),lview=lookDir(eye,ld.map(v=>-v)),light=mul(lp,lview);U.uLight.value.fromArray(light);
   U.uShadow.value=null;U.uDepthOnly.value=1;U.uClip.value=0;worldMat.polygonOffset=true;worldMat.polygonOffsetFactor=1.5;worldMat.polygonOffsetUnits=3;
@@ -277,9 +279,9 @@ function render(){
   renderer.setRenderTarget(shadowRT);renderer.clear();pass(shadowRT,lp,lview);
   for(const m of placed)m.traverse(o=>{if(o.isMesh)o.material=o.mat0});worldMat.polygonOffset=false}
  U.uShadow.value=shadowRT.depthTexture;U.uDepthOnly.value=0;
- /* planar reflection for the lower river */
- if(e[1]<45&&e[1]>0){const mir=new Float32Array(I);mir[5]=-1;const rview=mul(view,mir),rvp=mul(proj,rview);
-  U.uRef.value=null;U.uClip.value=1;U.uCam.value=[e[0],-e[1],e[2]];U.uInv.value=inv(rvp);begin(skyObj);scene(rvp,2);renderer.setRenderTarget(refRT);renderer.clear();pass(refRT,proj,rview);U.uClip.value=0;U.uCam.value=e}
+ /* planar reflection for the lower river; away from the water a sky-only image is enough */
+ if((odd||frameNo<3)&&e[1]<45&&e[1]>0){const mir=new Float32Array(I);mir[5]=-1;const rview=mul(view,mir),rvp=mul(proj,rview),wet=abs(e[0]-riverX(e[2]))<90;
+  U.uRef.value=null;U.uClip.value=1;U.uCam.value=[e[0],-e[1],e[2]];U.uInv.value=inv(rvp);begin(skyObj);if(wet)scene(rvp,2);renderer.setRenderTarget(refRT);renderer.clear();pass(refRT,proj,rview);U.uClip.value=0;U.uCam.value=e}
  /* main view: sky, world, then water and particles */
  U.uRef.value=refRT.texture;U.uRes.value=[w,h];U.uInv.value=inv(VP);
  begin(skyObj,sunLight,skyLight);scene(VP,0);list.push(water.m.mesh);

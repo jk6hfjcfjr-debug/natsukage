@@ -84,8 +84,10 @@ function ground(x,z){const fx=(x+480)/G,fz=(z+480)/G,i=floor(fx),j=floor(fz);if(
  const u=fx-i,v=fz-j,a=GH[j*GN+i],b=GH[j*GN+i+1],c=GH[(j+1)*GN+i],d=GH[(j+1)*GN+i+1];return u+v<1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)}
 
 /* ---------- world containers ---------- */
-const CH=96,chunks=new Map();
-const geoAt=(x,z)=>{const k=floor(x/CH)+','+floor(z/CH);let g=chunks.get(k);if(!g)chunks.set(k,g=new Geo());return g};
+const CH=48,chunks=new Map(),fineChunks=new Map(),fines=[];
+const geoAt=(x,z)=>{const k=floor(x/CH)+','+floor(z/CH);let g=chunks.get(k);if(!g)chunks.set(k,g=new Geo(true));return g};
+/* rails, slats, rafters: kept apart and drawn only when near (x,z are local inside raise) */
+const fineAt=(x,z)=>{const[a,b]=toW(x,z),k=floor(a/32)+','+floor(b/32);let g=fineChunks.get(k);if(!g)fineChunks.set(k,g=new Geo());return g};
 const walls=[],floors=[],circles=[],acts=[],doors=[],lamps=[],water=new Geo(),footprints=[];
 const toW=(x,z)=>F?[F.x+x*F.c+z*F.s,F.z-x*F.s+z*F.c]:[x,z];
 const loc=(f,x,z)=>f?[(x-f.x)*f.c-(z-f.z)*f.s,(x-f.x)*f.s+(z-f.z)*f.c]:[x,z];
@@ -575,7 +577,7 @@ function buildNature(){
  /* weeds rooted in and above the stone walls */
  for(const[bx,by,bz,tx,ty,tz]of wallBits){if(rnd()<.55)put('grass',[bx+rr(-.6,.6),by-.15,bz+rr(-.6,.6),rnd()*6,rr(.9,1.6),rr(.8,1.1)]);if(rnd()<.4)put('grass',[tx+rr(-.6,.6),ty,tz+rr(-.6,.6),rnd()*6,rr(.8,1.4),rr(.85,1.15)]);if(rnd()<.14)put('fern',[bx,lerp(by,ty,rr(.3,.7)),bz,rnd()*6,rr(.5,.9),rr(.7,1)]);if(rnd()<.06)put('shrub',[tx,ty-.2,tz,rnd()*6,rr(.6,1.1),rr(.8,1.1)])}
  for(const st of STATIONS)for(let i=0;i<750;i++){const x=st.x+rr(-24,30),R=railZ(st.x),z=R+2.3+rnd()*rnd()*7,y=ground(x,z),k=rnd();put(k<.16?'fy':k<.2?'susuki':'grass',[x,y-.02,z,rnd()*6,rr(.8,1.5),rr(.85,1.2)])}
- const supers=new Map(),crown=(c,h,r,y)=>{const g=new Geo();g.blob(0,y,0,r,h,r,c,30,.28,5);return g.mesh()},farP=[crown(0x2f5030,5.4,2.4,5.4),crown(0x4a6a2e,3.4,3.2,4.4)];
+ const supers=new Map(),crown=(c,h,r,y)=>{const g=new Geo();g.blob(0,y,0,r,h,r,c,30,.28,4);return g.mesh()},farP=[crown(0x2f5030,5.4,2.4,5.4),crown(0x4a6a2e,3.4,3.2,4.4)];
  for(const c of cells.values()){const t=c.type,p=P[t];let sup=null;
   if(t=='rice')for(let i=c.list.length-1;i>0;i--){const j=floor(rnd()*(i+1)),q=c.list[i];c.list[i]=c.list[j];c.list[j]=q}
   if(TREES[t]){const X=floor(c.x/128),Z=floor(c.z/128),k=X+','+Z;sup=supers.get(k);if(!sup)supers.set(k,sup={x:(X+.5)*128,z:(Z+.5)*128,lists:[[],[]],y:0,n:0});c.list.forEach((q,i)=>{if(i%2==0){sup.lists[t=='sugi'||t=='hinoki'?0:1].push([q[0],q[1],q[2],q[3],q[4]*1.4,q[5]]);sup.y+=q[1];sup.n++}})}
@@ -606,5 +608,6 @@ function buildTerrain(){
  /* height map for mountain shadows: 6m cells over 1536m */
  heightData=new Float32Array(256*256);for(let j=0;j<256;j++)for(let i=0;i<256;i++)heightData[j*256+i]=ground(i*6-765,j*6-765);
  for(const g of chunks.values())if(g.v.length)statics.push(g.mesh());chunks.clear();
+ for(const g of fineChunks.values())if(g.v.length)fines.push(g.mesh());fineChunks.clear();
  for(const g of detailChunks.values())if(g.v.length)details.push(g.mesh());detailChunks.clear();
 }
