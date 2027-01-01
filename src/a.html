@@ -21,10 +21,12 @@ button{font:inherit;color:var(--ink);background:var(--pane);border:1px solid rgb
 #tag{position:fixed;transform:translate(-50%,-50%);pointer-events:none;text-align:center;font-size:12px;text-shadow:0 1px 4px #000;white-space:nowrap}
 #tag:before{content:"";display:block;width:10px;height:10px;margin:0 auto 4px;border:1.5px solid var(--ink);border-radius:50%;box-shadow:0 0 8px var(--gold)}
 #toast{position:fixed;top:18%;left:0;right:0;text-align:center;pointer-events:none;letter-spacing:.2em;text-shadow:0 1px 6px #000;transition:opacity 1s;opacity:0;padding:0 16px}
+#fps{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));font:11px ui-monospace,Menlo,monospace;opacity:.45;text-shadow:0 1px 3px #000;pointer-events:none}
+#off{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));padding:12px 22px}
 #stick{position:fixed;width:80px;height:80px;margin:-40px;border:1px solid rgba(255,255,255,.3);border-radius:50%;pointer-events:none}
 </style>
 <canvas id="c"></canvas>
 <div id="title"><h1>夏影</h1><p>NATSUKAGE<br>山あいの町で、夏の一日を歩く</p><button id="go" disabled>町をつくっています…</button></div>
 <div id="hud" hidden><span id="clock"></span><button id="mb">時・空</button></div>
-<div id="menu" hidden></div><div id="panel" hidden></div><div id="tag" hidden></div><div id="toast"></div><div id="stick" hidden></div>
+<div id="fps"></div><button id="off" hidden>降りる</button><div id="menu" hidden></div><div id="panel" hidden></div><div id="tag" hidden></div><div id="toast"></div><div id="stick" hidden></div>
 <script src="SRC"></script>

@@ -51,5 +51,5 @@ function stationPlaza(){const{x,z,hw,hd}=PLAZA;
  vending(x+10.6,z+10.2,PI,0,0xc4202a);vending(x+12.3,z+10.2,PI,0,0x1d5aa8);post(x+2.4,z+10);
  infoSign(x-9.4,z+10.4,PI,SG.town,1.8,1,'駅前の町内案内図','北：商店街と住宅地、夏影神社\n北東：小学校と星見山\n西：川と橋、古い社\n南：線路の向こうに田んぼ');
  for(const a of[8.1,13.1])taxi(x+a,z+5.6,-PI/2);
- car(x+7.7,z-8.4,0,'kei',0x8fd0c2);car(x+12.7,z-8.4,PI,'mini',0xc3d43a);
+ 
 }

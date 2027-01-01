@@ -117,6 +117,7 @@ const player={x:-7,y:.82,z:railZ(-7)-4,yaw:-2.5,pitch:0,vx:0,vz:0,vy:0,bob:0,ste
  stand(){const s=this.seat;this.seat=null;if(s.train){this.lx=s.ax;this.lz=0}else[this.x,this.y,this.z]=s.back},
  ground(x,z,y){let h=ground(x,z);for(const f of floors)if(f.y<=y+.55&&f.y>h&&onFloor(f,x,z))h=f.y;return h},
  blocked(x,z,y){const r=.27;for(const w of walls)if(y+.4<w.y1&&y+1.5>w.y0){if(w.f&&(abs(x-w.f.x)>14||abs(z-w.f.z)>14))continue;const[a,b]=loc(w.f,x,z);if(a>w.x0-r&&a<w.x1+r&&b>w.z0-r&&b<w.z1+r){if(w.one&&b>=loc(w.f,this.x,this.z)[1]-.002)continue;return true}}
+  if(!this.ride&&vehicleAt(x,z,r))return true;
   for(const c of circles)if(abs(x-c[0])<3&&hypot(x-c[0],z-c[1])<r+c[2])return true;
   if(y<2.4&&y>-1&&abs(x-train.x)<CARLEN*CARS/2+.3&&abs(z-railZ(x))<1.75&&train.v<30)return true;return false},
  move(nx,nz){const g=this.ground(nx,nz,this.y),up=g==ground(nx,nz)?max(.56,hypot(nx-this.x,nz-this.z)*4):.56;if(g-this.y>up||this.blocked(nx,nz,this.y))return false;
@@ -146,7 +147,8 @@ function weatherUpdate(dt){if(autoW&&(wTimer-=dt)<0){const n={'晴れ':'くも�
 function buildMenu(){const m=$('menu');m.innerHTML='';const row=(title,items)=>{m.append(title);const d=document.createElement('div');for(const[l,f]of items){const b=document.createElement('button');b.textContent=l;b.onclick=()=>{f();m.hidden=true};d.append(b)}m.append(d)};
  row('時刻',[['朝',6.2],['昼',12],['夕方',16.6],['夕暮れ',18.1],['夜',21]].map(([l,h])=>[l,()=>hour=h]));
  row('天気',Object.keys(WT).map(k=>[k,()=>{wsel=k;autoW=false;const t=WT[k];[W.cloud,W.fog,W.rain,W.wet,W.wind]=t;W.bow=k=='雨上がり'?1:0}]).concat([['おまかせ',()=>{autoW=true;wTimer=60}]]));
- row('その他',[['音 入/切',()=>{audio.on=!audio.on;if(audio.c)audio.out.gain.value=audio.on?1:0}],['駅へもどる',()=>{player.inTrain=false;player.seat=null;player.x=-7;player.z=railZ(-7)-4;player.y=.82}],['山頂へ',()=>{player.inTrain=false;player.seat=null;player.x=SUM[0]-1;player.z=SUM[1]+10.5;player.y=SUM[2]+.25;player.yaw=-.65;player.pitch=-.2}],['高台へ',()=>{player.inTrain=false;player.seat=null;player.x=-90;player.z=-118;player.y=ground(-90,-118);player.yaw=PI;player.pitch=-.12}],['閉じる',()=>{}]])}
+ row('のりもの',[['自転車を呼ぶ',()=>callVehicle('bike')],['車を呼ぶ',()=>callVehicle('kei')],['四駆を呼ぶ',()=>callVehicle('mini')]]);
+ row('その他',[['音 入/切',()=>{audio.on=!audio.on;if(audio.c)audio.out.gain.value=audio.on?1:0}],['駅へもどる',()=>{dismount();player.inTrain=false;player.seat=null;player.x=-7;player.z=railZ(-7)-4;player.y=.82}],['山頂へ',()=>{dismount();player.inTrain=false;player.seat=null;player.x=SUM[0]-1;player.z=SUM[1]+10.5;player.y=SUM[2]+.25;player.yaw=-.65;player.pitch=-.2}],['高台へ',()=>{dismount();player.inTrain=false;player.seat=null;player.x=-90;player.z=-118;player.y=ground(-90,-118);player.yaw=PI;player.pitch=-.12}],['閉じる',()=>{}]])}
 
 /* ---------- input ---------- */
 const touches=new Map(),keys={};let move=[0,0],curActs=[],started=false,VP;
@@ -158,7 +160,7 @@ const up=e=>{const t=touches.get(e.pointerId);if(!t)return;touches.delete(e.poin
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='KeyE')tap(innerWidth/2,innerHeight/2)});addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0;move=[0,0];touches.clear()});
 function project(x,y,z){const m=VP,w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w<.1)return null;return[((m[0]*x+m[4]*y+m[8]*z+m[12])/w*.5+.5)*innerWidth,(.5-(m[1]*x+m[5]*y+m[9]*z+m[13])/w*.5)*innerHeight,w]}
-function reachable(){const out=[];for(const a of acts.concat(trainActs())){const d=hypot(a.x-player.x,a.z-player.z,(a.y-player.y-1.2)*.7);if(d<a.range&&(!player.inTrain||a.label.includes('降りる')||a.label=='座る')){const p=project(a.x,a.y,a.z);if(p&&p[0]>0&&p[0]<innerWidth&&p[1]>0&&p[1]<innerHeight)out.push({a,p,d})}}return out}
+function reachable(){const out=[];if(player.ride)return out;for(const a of acts.concat(trainActs(),vehicleActs())){const d=hypot(a.x-player.x,a.z-player.z,(a.y-player.y-1.2)*.7);if(d<a.range&&(!player.inTrain||a.label.includes('降りる')||a.label=='座る')){const p=project(a.x,a.y,a.z);if(p&&p[0]>0&&p[0]<innerWidth&&p[1]>0&&p[1]<innerHeight)out.push({a,p,d})}}return out}
 function tap(x,y){if(!started||!VP)return;$('menu').hidden=true;let best,bd=90;for(const r of reachable()){const d=hypot(r.p[0]-x,r.p[1]-y)*(1+r.d*.08);if(d<bd){bd=d;best=r}}if(best)best.a.fn.call(best.a)}
 
 /* ---------- traffic: kei truck ---------- */
@@ -241,6 +243,7 @@ function scene(vp,mode){ /* mode 0 main, 1 shadow, 2 reflection */
  for(let i=0;i<CARS;i++){const c=train.car(i),mm=trs(c.x,0,c.z,c.a);if(!vis(P,c.x,2,c.z,9))continue;draw(train.m,mm);if(mode==0&&Math.hypot(c.x-cx,c.z-cz)<45)draw(train.inner,mm);if(!player.inTrain)draw(train.glass,mm);
    draw(train.cab,i==CARS-1?mm:mul(mm,trs(0,0,0,Math.PI)));if(i==0){draw(train.panto,mm);draw(train.bellows,mul(mm,trs(CARLEN/2,0,0,0)))}for(const s of[-1,1])for(const lx of[-4.2,4.2]){const off=s<0?train.open*(lx<0?-1.35:1.35):0;const dm=mul(mm,trs(lx+off,0,s*(off?1.53:1.45),0));draw(train.door,dm);if(!player.inTrain)draw(train.dglass,mul(dm,trs(0,0,s*.03,0)))}}
  {const P0=roads[0].pts,k=clamp(floor(truckX),0,P0.length-2),t=truckX-k,a=P0[k],b=P0[k+1],an=atan2(-(b[1]-a[1])*truckD,(b[0]-a[0])*truckD),l=hypot(b[0]-a[0],b[1]-a[1]),off=1.2*truckD,x=lerp(a[0],b[0],t)-(b[1]-a[1])/l*off,z=lerp(a[1],b[1],t)+(b[0]-a[0])/l*off;draw(truck,trs(x,max(lerp(a[2],b[2],t),ground(x,z))+.07,z,an))}
+ drawVehicles(draw,mode,cx,cz);
  draw(truck,trs(PARK[0],ground(PARK[0],PARK[1]),PARK[1],PARK[2]));
  for(const p of parked)if(hypot(p[0]-cx,p[1]-cz)<(mode==0?130:60))draw(truck,trs(p[0],ground(p[0],p[1]),p[1],p[2]));
  if(mode!=2)for(const m of placed){const d=hypot(m.position.x-cx,m.position.z-cz);if(d<(mode==1?80:220))list.push(m)}
@@ -321,7 +324,8 @@ function update(dt){
     if(P.lx>6.6&&P.car<CARS-1&&P.vx*ca>0){P.car++;P.lx=-6.5}else if(P.lx<-6.6&&P.car>0&&P.vx*ca<0){P.car--;P.lx=6.5}lx=P.lx;lz=P.lz;ey=TF+1.62}
   const[x,z]=train.world(P.car,lx,lz);P.x=x;P.z=z;P.y=TF;const sh=train.v*.0006;P.cam=[x,ey+sin(time*13)*sh+sin(time*7.7)*sh,z];P.yaw+=car.a-(P.lastA??car.a);P.lastA=car.a}
  else{P.lastA=null;
-  if(P.seat){P.x=P.seat.x;P.z=P.seat.z;P.y=P.seat.y;P.cam=[P.x,P.y+1.12,P.z]}
+  if(P.ride)drive(dt,mx,mz);
+  else if(P.seat){P.x=P.seat.x;P.z=P.seat.z;P.y=P.seat.y;P.cam=[P.x,P.y+1.12,P.z]}
   else{const ahead=speed>.05?clamp((P.ground(P.x+P.vx/speed*.6,P.z+P.vz/speed*.6,P.y)-P.y)/.6,-3,3):0,slope=ahead>0?max(.3,1/(1+ahead*ahead*.9+ahead*.25)):min(1.08,1-ahead*.05),nx=P.x+P.vx*slope*dt,nz=P.z+P.vz*slope*dt;if(!P.move(nx,nz)&&!P.move(nx,P.z)&&!P.move(P.x,nz))P.vx=P.vz=0;
    const g=P.ground(P.x,P.z,P.y);if(P.y>g+.6){P.vy-=14*dt;P.y=max(g,P.y+P.vy*dt)}else{P.y=g;P.vy=0}
    P.eye=clamp(lerp(P.eye??P.y,P.y,min(1,dt*14)),P.y-.45,P.y+.45);
@@ -342,17 +346,19 @@ function update(dt){
 }
 
 /* ---------- loop ---------- */
-let last=0,acc=0,frames=0,uiT=0;
+let last=0,acc=0,frames=0,uiT=0,fpsN=0,fpsT=0;
 function loop(t){requestAnimationFrame(loop);const real=(t-last)/1000||.016,dt=min(.05,real);last=t;
  if(!started){time+=dt;const a=time*.025;player.cam=[-20+sin(a)*6,21,96];player.yaw=.14+sin(a*1.3)*.22;player.pitch=-.07;render();return}
  update(dt);render();
+ fpsN++;fpsT+=real;if(fpsT>=.5){$('fps').textContent=Math.round(fpsN/fpsT)+' fps';fpsN=fpsT=0}
  acc+=real;if(++frames==40){const ms=acc/frames;if(ms>.026&&scale>.55)scale-=.1;else if(ms>.03&&quality>.55)quality-=.15;else if(ms<.0175){if(quality<1)quality+=.1;else if(scale<1)scale+=.05}acc=frames=0}
  if((uiT+=dt)>.12){uiT=0;const h=floor(hour),m=floor((hour-h)*60);$('clock').textContent=`${h}:${String(m).padStart(2,'0')}　${wsel}`;
   const r=reachable(),tg=$('tag');let best,bd=1e9;for(const q of r){const d=hypot(q.p[0]-innerWidth/2,q.p[1]-innerHeight/2);if(d<bd){bd=d;best=q}}
   if(best){tg.hidden=false;tg.style.left=clamp(best.p[0],60,innerWidth-60)+'px';tg.style.top=best.p[1]+'px';tg.textContent=best.a.label}else tg.hidden=true}}
-async function boot(){try{await loadModels();buildWorld();train.build();buildTruck();initGL();water.m=water.mesh();water.m.mesh.material=waterMat;buildMenu();player.cam=[0,10,100];
+async function boot(){try{await loadModels();buildWorld();train.build();buildTruck();buildVehicles();initGL();water.m=water.mesh();water.m.mesh.material=waterMat;buildMenu();player.cam=[0,10,100];
   const go=$('go');go.disabled=false;go.textContent='町を歩く';go.onclick=()=>{started=true;$('title').hidden=true;$('hud').hidden=false;audio.start();toast('左で歩く ・ 右で見まわす ・ タップで触れる');player.cam=[player.x,player.y+1.6,player.z]};
+  $('off').onclick=dismount;
   $('mb').onclick=()=>{$('menu').hidden=!$('menu').hidden;$('panel').hidden=true};
-  window.__g={sets,doors_:doors,terrain,statics,vegPlots,parked,wallBits,atlasUsed:()=>ay+arow,details,PARK,BR,paddies,roads,lots,walls,roadAt,ground,player,train,TRAIL,STATIONS,railZ,riverX,doors,train_acts:()=>trainActs(),set:(o)=>{if(o.hour!=null)hour=o.hour;if(o.w){wsel=o.w;autoW=false;[W.cloud,W.fog,W.rain,W.wet,W.wind]=WT[o.w]}},go:()=>go.onclick(),stat:()=>({statics:statics.length,lots:lots.length,roads:roads.length,sets:sets.length,paddies:paddies.length,err:renderer.getContext().getError(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,models:placed.length}),acts,update};
+  window.__g={vehicles,mount,dismount,callVehicle,sets,doors_:doors,terrain,statics,vegPlots,parked,wallBits,atlasUsed:()=>ay+arow,details,PARK,BR,paddies,roads,lots,walls,roadAt,ground,player,train,TRAIL,STATIONS,railZ,riverX,doors,train_acts:()=>trainActs(),set:(o)=>{if(o.hour!=null)hour=o.hour;if(o.w){wsel=o.w;autoW=false;[W.cloud,W.fog,W.rain,W.wet,W.wind]=WT[o.w]}},go:()=>go.onclick(),stat:()=>({statics:statics.length,lots:lots.length,roads:roads.length,sets:sets.length,paddies:paddies.length,err:renderer.getContext().getError(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,models:placed.length}),acts,update};
   requestAnimationFrame(loop)}catch(e){console.error(e);$('go').textContent='読み込みに失敗しました: '+e.message}}
 (document.fonts?Promise.race([document.fonts.load('bold 40px "Shippori Mincho"'),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).catch(()=>{}).then(()=>setTimeout(boot,30));
