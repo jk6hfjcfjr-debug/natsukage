@@ -100,12 +100,12 @@ const solid=(g,x,y,z,w,h,d,col,m)=>{g.box(x,y,z,w,h,d,col,m);wall(x-w/2,z-d/2,x+
 const sitAt=(x,y,z,a)=>{const[wx,wz]=toW(x,z),wy=y+(F?F.y:0),wa=a+(F?F.a:0);return()=>player.sit(wx,wy,wz,wa)};
 
 /* ---------- sign atlas ---------- */
-const AT=document.createElement('canvas');AT.width=1024;AT.height=2048;const A=AT.getContext('2d');let ax=0,ay=0,arow=0;
+const AT=document.createElement('canvas');AT.width=1024;AT.height=3072;const A=AT.getContext('2d');let ax=0,ay=0,arow=0;
 function sign(lines,w,h,bg,fg,size,vert){if(ax+w>1024){ax=0;ay+=arow+4;arow=0}const x=ax,y=ay;ax+=w+4;arow=max(arow,h);
  A.fillStyle=bg;A.fillRect(x,y,w,h);A.fillStyle=fg;A.textAlign='center';A.textBaseline='middle';A.font=`bold ${size}px "Shippori Mincho","Hiragino Mincho ProN",serif`;
  if(vert)[...lines[0]].forEach((c,i,a)=>A.fillText(c,x+w/2,y+h/2+(i-(a.length-1)/2)*size*1.1));else lines.forEach((t,i)=>A.fillText(t,x+w/2,y+h/2+(i-(lines.length-1)/2)*size*1.25,w-8));
  for(let i=0;i<w*h/160;i++){A.fillStyle=`rgba(110,60,25,${rnd()*.3})`;A.fillRect(x+rnd()*w,y+rnd()*rnd()*h,2,rr(2,8))}
- return[[x/1024,(y+h)/2048],[(x+w)/1024,(y+h)/2048],[(x+w)/1024,y/2048],[x/1024,y/2048]]}
+ return[[x/1024,(y+h)/3072],[(x+w)/1024,(y+h)/3072],[(x+w)/1024,y/3072],[x/1024,y/3072]]}
 function board(g,x,y,z,w,h,uv,a=0,both=true){const c=cos(a),s=sin(a),P=(i,j,o)=>[x+i*w/2*c+o*s,y+j*h/2,z-i*w/2*s+o*c];
  g.quad(P(-1,-1,.03),P(1,-1,.03),P(1,1,.03),P(-1,1,.03),[1,1,1],13,uv);if(both)g.quad(P(1,-1,-.03),P(-1,-1,-.03),P(-1,1,-.03),P(1,1,-.03),[1,1,1],13,uv)}
 function panel(title,text,btns){const p=$('panel');p.innerHTML='';const h=document.createElement('h3');h.textContent=title;const t=document.createElement('pre');t.textContent=text;p.append(h,t);
@@ -181,7 +181,7 @@ function lotFree(x,z,a,hw,hd){const c=cos(a),s=sin(a);for(let i=-2;i<=2;i++)for(
 function plan(){
  const at=(kind,x,z,a,w,d,opt={})=>{const y=0;reserve(x,z,a,w/2+.6,d/2+1.5,y);lots.push({kind,x,z,a,w,d,y,opt,hw:w/2+.6,hd:d/2+1.5})};
  at('shop',-25,19,.0,9,7,{name:'みどり商店',wall:0x7c5c40,roof:0x3f5550});
- at('shop',12,19,0,8,6.5,{name:'駅前食堂 はるや',wall:0xd9d0bc,roof:0x8a4434});
+ at('diner',12,19,0,8,6.5,{name:'駅前食堂 はるや',wall:0xd9d0bc,roof:0x8a4434});
  at('ruin',258,-132,-2.2,8,6.5);
  planFarms();planStreets();
 }
@@ -224,7 +224,7 @@ function lotEarthworks(L){const c=cos(L.a),s=sin(L.a),hw=L.w/2+(L.opt.laundry?2:
   raise(L.x,L.z,L.a,0,g=>{for(let i=0;i<n;i++){const y=foot+(L.y-foot)*(i+1)/(n+1),a=v1-(i+1)/n*run,b=v1-i/n*run;g.box(dx,y-2.6,(a+b)/2,1.6,2.6,b-a+.02,0xa29e93,3);floorBox(dx-.85,a-.04,dx+.85,b+.04,y)}
     g.box(dx,L.y-.6,(v0+v1-run)/2,1.6,.62,v1-run-v0,0x9c978c,3);floorBox(dx-.85,v0-.1,dx+.85,v1-run+.06,L.y+.02);
     for(const k of[-.82,.82]){g.tube([dx+k,foot+.95,v1],[dx+k,L.y+.95,v1-run],.035,.035,0x8a8f90,4,5);for(const t of[0,.5,1])g.tube([dx+k,lerp(foot,L.y,t)-.2,v1-run*t],[dx+k,lerp(foot,L.y,t)+.95,v1-run*t],.035,.035,0x8a8f90,4,5)}})}}
-function buildHouses(){for(const L of lots){footprints.push({x:L.x,z:L.z,r:hypot(L.w,L.d)/2});raise(L.x,L.z,L.a,L.y,g=>L.kind=='kura'?kura(g):L.kind=='heisei'?(model('heisei',L.w,L.d,y=>wall(-L.w/2,-L.d/2,L.w/2,L.d/2,y,y+6))||heisei(L)):L.kind=='shop'?shopHouse(L):house(L.w,L.d,L.kind,{...L.opt,g}))}
+function buildHouses(){for(const L of lots){footprints.push({x:L.x,z:L.z,r:hypot(L.w,L.d)/2});raise(L.x,L.z,L.a,L.y,g=>L.kind=='kura'?kura(g):L.kind=='heisei'?(model('heisei',L.w,L.d,y=>wall(-L.w/2,-L.d/2,L.w/2,L.d/2,y,y+6))||heisei(L)):L.kind=='shop'?shopHouse(L):L.kind=='diner'?diner(L):house(L.w,L.d,L.kind,{...L.opt,g}))}
  for(const L of lots){if(!L.hill)continue;lotEarthworks(L);
   raise(L.x,L.z,L.a,L.y,g=>{const k=rnd(),sx=L.w/2+.2;
    if(k<.3){/* shed */g.box(-L.w/2-.1,0,-L.d/2-.5,1.7,1.9,1.1,[0x7d8a92,0x8a7a62,0x6f7d70][floor(rnd()*3)],4);g.box(-L.w/2-.1,1.9,-L.d/2-.5,1.9,.08,1.35,0x8a5a48,4)}
@@ -399,7 +399,7 @@ function buildWorld(){
  /* flat lots for shrine and lookouts */
  reserveTown();reserve(-40,-134,0,8,9,SHRINE_Y);reserve(-242,-170,.6,6,6,roadAt(-236,-164)[1]+.3);reserve(-90,-122,0,5,4,roadAt(-90,-118)[1]);reserve(254,-266,0,5,4,roadAt(252,-262)[1]);reserve(292,-145,0,4,4,roadAt(290,-142)[1]);
  plan();
- bakeHeight();buildRoads();townSigns();buildHouses();
+ bakeHeight();buildRoads();townSigns();shopArt();buildHouses();
  /* station-front details */
  vending(-18.6,17,0,0);vending(-17,17,0,0,0x1d5aa8);post(3,18);bench(-4,0,22,0);
  buildStreets();
@@ -607,4 +607,5 @@ function buildTerrain(){
  /* height map for mountain shadows: 6m cells over 1536m */
  heightData=new Float32Array(256*256);for(let j=0;j<256;j++)for(let i=0;i<256;i++)heightData[j*256+i]=ground(i*6-765,j*6-765);
  for(const g of chunks.values())if(g.v.length)statics.push(g.mesh());chunks.clear();
+ for(const g of detailChunks.values())if(g.v.length)details.push(g.mesh());detailChunks.clear();
 }

@@ -41,7 +41,7 @@ function planFarms(){
 }
 function planStreets(){
  const pick=()=>{const k=rnd();return k<.14?'old':k<.64?'heisei':k<.76?'mortar':k<.94?'tin':'kura'};
- const names=[['かとう酒店',0x7c5c40,0x4d4a4a],['理容なつかげ',0xe4e1d6,0x41506a],['ふじ文具店',0x9fa8a6,0x8a4434],['よしだ豆腐店',0xc7bda6,0x4d4a4a],['丸山電器',0xd9d0bc,0x41506a],['こばやし米店',0x7c5c40,0x55584e]];let ni=0;
+ const names=[['かとう酒店',0x7c5c40,0x4d4a4a],['理容なつかげ',0xe4e1d6,0x41506a],['らーめん一番',0xe4d8c0,0x8a4434],['よしだ豆腐店',0xc7bda6,0x4d4a4a],['丸山電器',0xd9d0bc,0x41506a],['こばやし米店',0x7c5c40,0x55584e]];let ni=0;
  for(let pass=0;pass<3;pass++)for(const r of roads){if(r.kind=='t'||r.opt.profile||r.w<1.6)continue;const P=r.pts;let acc=rr(1,8),side=rnd()<.5?1:-1;
   for(let i=1;i<P.length-1;i++){acc-=3;if(acc>0)continue;const[x,z]=P[i];if(x<-122||x>228||z<-100||z>40)continue;
    const core=x>-78&&x<108&&z>-76&&z<34,main=r.w>5;
@@ -83,7 +83,7 @@ function bicycle(g,x,z){for(const k of[-.52,.52]){for(let i=0;i<10;i++){const a=
 function yard(L){const{hw,hd}=L,dx=L.kind=='kura'?0:-L.w*.22,side=rnd()<.5?-1:1,roomR=hw-L.w/2>=2.3,c=cos(L.a),s=sin(L.a),WP=(u,v)=>[L.x+u*c+v*s,L.z-u*s+v*c];
  const kind=rnd()<.55?0:rnd()<.5?1:2;
  raise(L.x,L.z,L.a,L.y,g=>{
-  if(L.kind!='shop'){const open=L.farm||rnd()<.18;const m=.08;
+  if(!/shop|diner/.test(L.kind)){const open=L.farm||rnd()<.18;const m=.08;
    if(!open){const gate0=dx-1.2,gate1=dx+1.2,p0=roomR?hw-2.4:hw;
     fenceRun(g,kind,-hw+m,hd-m,gate0,hd-m);if(p0>gate1)fenceRun(g,kind,gate1,hd-m,p0,hd-m);
     fenceRun(g,kind,-hw+m,-hd+m,hw-m,-hd+m);fenceRun(g,kind,-hw+m,-hd+m,-hw+m,hd-m);fenceRun(g,kind,hw-m,-hd+m,hw-m,hd-m);
@@ -100,7 +100,7 @@ function yard(L){const{hw,hd}=L,dx=L.kind=='kura'?0:-L.w*.22,side=rnd()<.5?-1:1,
  if(L.farm){const P=WP(hw-2.4,-hd+2.6);raise(...P,L.a,0,g=>kura(g));
   raise(L.x,L.z,L.a,0,g=>{const u=-hw+2.2,v=-hd+2;for(const a of[-1.8,1.8])for(const b of[-1.2,1.2]){g.tube([u+a,0,v+b],[u+a,2.5,v+b],.09,.09,0x5a4632,1);circle(u+a,v+b,.12)}g.quad([u-2.2,2.45,v+1.7],[u+2.2,2.45,v+1.7],[u+2.2,2.95,v-1.6],[u-2.2,2.95,v-1.6],[.34,.2,.14],4);g.box(u,0,v-1.25,3.8,2.4,.1,0x7a6248,1);for(let k=0;k<4;k++)g.box(u-1.2+k*.8,0,v-.6,.6,.5+rnd()*.4,.7,0x8a7448,1)});
   const Q=WP(hw-2.2,hd-2.8);if(roadAt(...Q)[0]>1){parked.push([Q[0],Q[1],L.a+PI/2]);circles.push([Q[0],Q[1],1.1])}}
- else if(roomR&&L.kind!='shop'&&rnd()<.75){const P=WP(hw-1.2,hd-2.6);if(roadAt(...P)[0]>1.2){const k=rnd();if(k<.22){parked.push([P[0],P[1],L.a+PI/2]);circles.push([P[0],P[1],1.1])}else car(...P,L.a+(rnd()<.5?PI:0),k<.6?'kei':k<.82?'sedan':'wagon')}}
+ else if(roomR&&!/shop|diner/.test(L.kind)&&rnd()<.75){const P=WP(hw-1.2,hd-2.6);if(roadAt(...P)[0]>1.2){const k=rnd();if(k<.22){parked.push([P[0],P[1],L.a+PI/2]);circles.push([P[0],P[1],1.1])}else car(...P,L.a+(rnd()<.5?PI:0),k<.6?'kei':k<.82?'sedan':'wagon')}}
 }
 /* ---------- facility buildings ---------- */
 function win(g,x,y,z,w,h,col=0xd8d8d2){g.box(x,y,z,w,h,.05,0x8aa2ac,7);for(const k of[-.5,0,.5])g.box(x+k*w,y-.03,z+.01,.06,h+.06,.07,col,4);for(const k of[0,1])g.box(x,y+k*h-.03,z+.01,w+.08,.06,.09,col,4)}
@@ -113,7 +113,7 @@ function buildFacilities(){
   act(-2.6,1.4,3.3,'郵便局の窓をのぞく',()=>panel('夏影郵便局','営業時間 九時〜十七時\n\n「暑中見舞いはがき 発売中」'))});
  {const[x,z]=FAC.post;post(x+5,z+4.6)}
  at('grocery',g=>{block(g,8.4,3.2,5.4,0xcfc3a8,0x4c6a58);g.box(0,2.45,2.75,8.42,.75,.06,0x2f5c46,15);board(g,0,2.83,2.82,6,.6,TSG.nats,0,false);
-  for(const s of[-2.6,0,2.6])win(g,s,.35,2.73,2.3,1.85,0xb8bcb8);for(let i=0;i<10;i++){const u=-4+i*.8;g.quad([u,2.42,2.76],[u+.8,2.42,2.76],[u+.8,2.02,3.9],[u,2.02,3.9],hex(i%2?0xe8e4d8:0x2f7a58),14)}
+  [-2.6,0,2.6].forEach((s,i)=>{pane(g,s,.35,2.73,2.3,1.85,SHOPART.rooms.goods,i,3);for(const k of[-1.15,0,1.15])g.box(s+k,.32,2.74,.06,1.92,.05,ALU,15);for(const h of[.33,2.2])g.box(s,h,2.74,2.38,.06,.05,ALU,15)});for(let i=0;i<10;i++){const u=-4+i*.8;g.quad([u,2.42,2.76],[u+.8,2.42,2.76],[u+.8,2.02,3.9],[u,2.02,3.9],hex(i%2?0xe8e4d8:0x2f7a58),14)}
   for(let i=0;i<5;i++){const u=-3.4+i*.8;solid(g,u,0,3.5,.7,.55,.5,0x8a6a40,1);for(let k=0;k<8;k++)g.blob(u-.22+(k%4)*.15,.63,3.4+floor(k/4)*.18,.09,.08,.09,[0xd83a2a,0xe8a020,0x4a8a30,0xe8d030,0x6a3a7a][i],0,.1,5)}
   act(0,1.2,3.2,'店先をのぞく',()=>panel('お酒・食品 なつや','朝採れトマト 一袋二百円\nラムネ冷えてます\n\n奥でラジオの野球中継が鳴っている。'))});
  at('motors',g=>{asphalt(g,-8.8,-2,8.8,13);g.box(0,.04,0,.1,.01,.1,0);for(let u=-7.5;u<=7.5;u+=2.6)g.box(u,.035,5.4,.08,.01,3.6,0xe8e6de,3);
@@ -122,13 +122,7 @@ function buildFacilities(){
   act(0,1.3,3.5,'整備工場をのぞく',()=>panel('なつかげモータース','車検・整備・中古車\n\n「軽トラ 車検付き 28万円」'))});
  function raise2(){}
  for(const[u,t,c]of[[-6,'kei',0x3a5a48],[-3.4,'sedan',0xe8eae6],[5.2,'wagon',0x8a2a2a]]){const[x,z,a]=FAC.motors,X=x+u*cos(a)+5.6*sin(a),Z=z-u*sin(a)+5.6*cos(a);car(X,Z,a,t,c);const g=geoAt(X,Z);g.tube([X-1.1,0,Z-2.2],[X-1.1,.9,Z-2.2],.03,.03,0x555555,4);board(g,X-1.1,1.05,Z-2.2,.8,.45,TSG.price,PI)}
- at('gas',g=>{asphalt(g,-8.8,-4,8.8,11.4,0x77766f);
-  for(const u of[-4,4]){g.tube([u,0,3],[u,4.3,3],.22,.22,0xe8e8e4,15,10);circle(u,3,.25)}g.box(0,4.3,3,13,.62,7,0xf0f0ea,15);g.box(0,4.36,3,13.04,.26,7.04,0x1f8a4a,15);board(g,0,4.62,6.56,5,.55,TSG.gas,0,false);
-  for(const u of[-4,4]){g.box(u,0,3,1.3,.16,2.4,0xb8b4a8,3);for(const k of[-.6,.6]){solid(g,u,.16,3+k,.55,1.35,.45,k<0?0xc83028:0xe8b820,15);g.box(u,1.05,3+k+.24,.36,.3,.02,0x1a2428,7);g.tube([u+.3,1.3,3+k],[u+.5,.3,3+k],.025,.025,0x111111,0,5)}}
-  raiseOff(g);for(const u of[0]){solid(g,u,0,-2.4,7,2.9,3,0xe6e4da,10);g.box(u,2.9,-2.4,7.3,.2,3.3,0x1f8a4a,15);win(g,u-1.6,.4,-.87,2.8,1.9);closedDoor(g,u+1.8,0,-.84,1.6,2.2)}
-  g.tube([7.8,0,7.6],[7.8,6.2,7.6],.14,.14,0x8a8e90,4);circle(7.8,7.6,.2);g.box(7.8,5.2,7.6,1.9,1.5,.24,0x1f8a4a,15);board(g,7.8,5.95,7.73,1.7,1.3,TSG.gsign,0,false);lamps.push([FAC.gas[0],4,FAC.gas[1]-3,2.5]);
-  act(0,1.2,.5,'給油所の張り紙',()=>panel('夏影給油所','レギュラー 一リットル 98円\n灯油の配達いたします。'))});
- function raiseOff(){}
+ at('gas',gasStation);
  at('school',g=>{asphalt(g,-26,-6,26,20,0xa89878);
   const B=(u,v,w,d,h,col)=>{solid(g,u,0,v,w,h,d,col,10);g.box(u,h,v,w+.4,.3,d+.4,0x9a968c,3)};B(-2,-13,40,8,9.6,0xe4e0d2);B(22,-12,8,11,6,0xd8d4c6);
   for(let f=0;f<3;f++){g.box(-2,3.05+f*3.1,-8.9,40.2,.16,.3,0xc8c4b6,3);for(let u=-20;u<=16;u+=3)if(!(f==0&&abs(u+2)<2.2))win(g,u,1+f*3.1,-8.96,2.2,1.6)}
@@ -152,7 +146,7 @@ function townSigns(){TSG={post:sign(['〒 夏影郵便局'],380,46,'#d2552c','#f
  gas:sign(['夏影給油所'],300,34,'#f0f0ea','#146a38',26),gsign:sign(['給油','灯油'],130,100,'#1f8a4a','#fff',36),school:sign(['夏影小学校'],44,130,'#3a342a','#e8dcc0',22,true),hall:sign(['夏影町公民館'],260,44,'#e9dfc4','#2a221a',28),parking:sign(['月極駐車場','空あります'],180,100,'#f4f2ea','#1a3a7a',26),
  stop:sign(['止まれ'],110,44,'#c8201c','#fff',30),lim:sign(['30'],64,64,'#f4f4ee','#1a3a9a',38),bus:sign(['夏影','バス停'],90,90,'#f2e8c8','#8a2a1a',26),tel:sign(['電話 TELEPHONE'],220,30,'#e8e8e0','#1a6a3a',18),
  ad1:sign(['塩・たばこ'],70,180,'#2a5a8a','#f4f0e0',30,true),ad2:sign(['蚊取り線香'],60,180,'#d8b040','#8a1a10',28,true),
- shops:['かとう酒店','理容なつかげ','ふじ文具店','よしだ豆腐店','丸山電器','こばやし米店'].map(n=>sign([n],300,54,'#ece4d0','#2c241a',34))}}
+ shops:['かとう酒店','理容なつかげ','らーめん一番','よしだ豆腐店','丸山電器','こばやし米店'].map(n=>sign([n],300,54,'#ece4d0','#2c241a',34))}}
 function utilPole(x,z,lamp_){const g=geoAt(x,z),y=ground(x,z);g.tube([x,y-.3,z],[x,y+9,z],.17,.11,0x8d877a,3);circles.push([x,z,.2]);g.box(x,y+8.4,z,1.8,.1,.1,0x4a4a48,4);g.box(x,y+7.7,z,1.3,.09,.09,0x4a4a48,4);
  for(const s of[-.8,-.35,.35,.8])g.tube([x+s,y+8.45,z],[x+s,y+8.66,z],.045,.035,0xe8e8e0);
  if(rnd()<.35){g.tube([x+.3,y+6.4,z],[x+.3,y+7.25,z],.26,.26,0x8a9092,4,10)}for(let k=0;k<3;k++)g.tube([x,y+1+k*.3,z],[x,y+1.15+k*.3,z],.185,.185,k%2?0x222222:0xe8c22c,15,10);
@@ -185,7 +179,7 @@ function buildStreets(){
 /* ---------- early-Heisei two-storey homes and shop-houses ---------- */
 const ALU=0xc9cdd0,DKALU=0x5a4a3e;
 /* aluminium sash window on a wall facing local +z (rot 0) or +-x */
-function sash(g,x,y,z,w,h,side=0,shutter=false,hood=true){const bx=(u,yy,o,sw,sh,sd,col,m)=>side?g.box(x+o*side,yy,z-u*side,sd,sh,sw,col,m):g.box(x+u,yy,z+o,sw,sh,sd,col,m);
+function sash(g,x,y,z,w,h,side=0,shutter=false,hood=true){const D=dtl(),bx=(u,yy,o,sw,sh,sd,col,m)=>{const t=col==ALU?D:g;side?t.box(x+o*side,yy,z-u*side,sd,sh,sw,col,m):t.box(x+u,yy,z+o,sw,sh,sd,col,m)};
  bx(0,y,.02,w,h,.04,0x6f8794,7);for(const k of[-.5,0,.5])bx(k*w,y-.02,.05,.055,h+.04,.05,ALU,15);for(const k of[0,1])bx(0,y+k*h-.03,.05,w+.08,.06,.06,ALU,15);bx(0,y-.09,.1,w+.18,.05,.16,ALU,15);
  if(shutter){bx(w/2+.27,y-.08,.1,.46,h+.18,.16,0xb8b4aa,15);for(let i=0;i<6;i++)bx(w/2+.27,y+i*h/6,.185,.4,.02,.01,0x8a877e,15);bx(0,y+h+.05,.08,w+.1,.14,.13,0xb8b4aa,15)}
  if(hood)bx(0,y+h+.2,.24,w+(shutter?.95:.3),.05,.46,0x4c5056,15)}
@@ -197,7 +191,7 @@ function utilities(g,w,d,y){const x1=w/2;
  g.box(-x1-.07,y+1.3,d*.22,.1,.36,.26,0xb8bab4,15);g.box(-x1-.2,y+.6,-d*.36,.34,.95,.55,0xd0d2cc,15)}
 function heisei(L){const{w,d}=L,g=geoAt(L.x,L.z),x1=w/2,fz=d/2,y=.45,H1=2.7,H2=2.6,top=y+H1+H2,v=floor(rnd()*6);
  const up=[0xe9e2cf,0xd9dcd8,0xe6d3bd,0xcfd8dc,0xf0eee6,0xd8c9a8][v],low=[0x9a7058,0x8d9094,0xb89a80,0x7c8890,0xc8bca8,0x8a6a50][v],rc=hex([0x3b4048,0x4a5568,0x6a3b32,0x3f4f4a,0x55585e,0x7a4638][floor(rnd()*6)]),tile=v%2==0;
- g.box(0,-.6,0,w+.1,1.05,d+.1,0x9c988e,3);for(let u=-x1+1;u<x1;u+=1.8)g.box(u,.1,fz+.06,.36,.18,.02,0x222222,4);
+ g.box(0,-.6,0,w+.1,1.05,d+.1,0x9c988e,15);for(let u=-x1+1;u<x1;u+=1.8)g.box(u,.1,fz+.06,.36,.18,.02,0x222222,4);
  solid(g,0,y,0,w,H1,d,low,15);solid(g,0,y+H1,0,w,H2,d,up,15);
  /* siding courses and corner trim */
  for(let k=1;k<(tile?11:6);k++){const yy=y+k*H1/(tile?11:6);g.box(0,yy,0,w+.012,.012,d+.012,tile?0xd0c4b4:0x6a645c,15)}
@@ -227,24 +221,21 @@ function heisei(L){const{w,d}=L,g=geoAt(L.x,L.z),x1=w/2,fz=d/2,y=.45,H1=2.7,H2=2
  /* roof */
  const hip=rnd()<.5&&w>7,ry=roof(g,w,d,top,hip?'hip':'gable',rc,2);
  if(!hip)for(const a of[-x1,x1]){g.tri([a,top,-fz],[a,top,fz],[a,ry-.14,0],hex(up),15);g.box(a+(a<0?-.03:.03),top+.3,0,.06,.4,.55,DKALU,15)}
- antenna(g,hip?0:x1*.55,ry-.05,0);utilities(g,w,d,y)}
+ antenna(dtl(),hip?0:x1*.55,ry-.05,0);utilities(dtl(),w,d,y)}
 function shopHouse(L){const{w,d,opt}=L,g=geoAt(L.x,L.z),x1=w/2,fz=d/2,y=.2,H1=2.9,H2=2.45,top=y+H1+H2;
  const wc=hex(opt.wall||0xd9d0bc),rc=hex(opt.roof||0x4d4a4a),k=opt.sign??(opt.name&&opt.name[0]=='駅'?1:0),band=[0x2f5c46,0x8a3426,0x2a4a7a,0x8a6420][k%4];
- g.box(0,-.6,0,w+.1,.82,d+.1,0x9c988e,3);solid(g,0,y,0,w,H1,d,0xb8b0a0,15);solid(g,0,y+H1,0,w,H2,d,opt.wall||0xd9d0bc,15);
+ g.box(0,-.6,0,w+.1,.82,d+.1,0x9c988e,15);solid(g,0,y,0,w,H1,d,0xb8b0a0,15);solid(g,0,y+H1,0,w,H2,d,opt.wall||0xd9d0bc,15);
  /* glazed shop front: four aluminium sliding doors over a tiled apron */
- const n=4,pw=(w-.9)/n;g.box(0,y,fz+.02,w-.7,.34,.06,0x7a6a5a,11);for(let i=0;i<n;i++){const u=-(w-.9)/2+(i+.5)*pw;g.box(u,y+.34,fz+.03,pw-.03,1.95,.04,i%2?0x87a4ae:0x93aeb4,7);for(const s of[-.5,.5])g.box(u+s*(pw-.04),y+.34,fz+.07,.055,1.95,.05,ALU,15);for(const h of[0,.75,1.95])g.box(u,y+.34+h-.02,fz+.07,pw,.05,.05,ALU,15);
-  if(i%2==0){g.box(u,y+1.35,fz+.09,.42,.55,.01,[0xf2e8c8,0xf4f4ee,0xf0d060][i%3],10);g.box(u,y+1.7,fz+.1,.34,.1,.01,band,15)}}
+ const n=4,pw=(w-.9)/n;g.box(0,y,fz+.02,w-.7,.34,.06,0x7a6a5a,11);for(let i=0;i<n;i++){const u=-(w-.9)/2+(i+.5)*pw;pane(g,u,y+.34,fz+.055,pw-.03,1.95,SHOPART.rooms[tradeOf(opt.name||'')],i,n);for(const s of[-.5,.5])g.box(u+s*(pw-.04),y+.34,fz+.07,.055,1.95,.05,ALU,15);for(const h of[0,.75,1.95])g.box(u,y+.34+h-.02,fz+.07,pw,.05,.05,ALU,15);
+  if(i==0){g.box(u,y+1.35,fz+.09,.42,.55,.01,[0xf2e8c8,0xf4f4ee,0xf0d060][i%3],10);g.box(u,y+1.7,fz+.1,.34,.1,.01,band,15)}}
  for(const a of[-x1+.17,x1-.17])g.box(a,y,fz+.05,.34,H1,.12,wc,wm_(k));
  /* sign board, striped awning, hanging side sign */
  g.box(0,y+2.42,fz+.1,w-.05,.66,.14,0xece4d0,10);const uv=opt.sign!=null?TSG.shops[opt.sign]:k==1?SG.eat:SG.shop;board(g,0,y+2.75,fz+.19,min(w-.5,4.8),.58,uv,0,false);
- const na=Math.round(w/.55);for(let i=0;i<na;i++){const u=-x1+i*w/na,u2=u+w/na,c=hex(i%2?0xe8e2d0:band);g.quad([u,y+2.42,fz+.16],[u2,y+2.42,fz+.16],[u2,y+2.02,fz+1.2],[u,y+2.02,fz+1.2],c,14);g.quad([u,y+2.02,fz+1.2],[u2,y+2.02,fz+1.2],[u2,y+1.86,fz+1.2],[u,y+1.86,fz+1.2],c,14)}
+ const na=tradeOf(opt.name||'')=='ramen'?0:Math.round(w/.55);for(let i=0;i<na;i++){const u=-x1+i*w/na,u2=u+w/na,c=hex(i%2?0xe8e2d0:band);g.quad([u,y+2.42,fz+.16],[u2,y+2.42,fz+.16],[u2,y+2.2,fz+.85],[u,y+2.2,fz+.85],c,14);g.quad([u,y+2.2,fz+.85],[u2,y+2.2,fz+.85],[u2,y+2.08,fz+.85],[u,y+2.08,fz+.85],c,14)}
  g.box(x1+.04,y+2.9,fz+.38,.09,1.9,.56,band,15);g.box(x1+.04,y+3,fz+.38,.11,1.7,.46,0xf4f0e0,8);for(let i=0;i<3;i++)g.box(x1+.04,y+3.2+i*.52,fz+.38,.125,.34,.3,band,15);
  /* living floor above the shop */
  for(const s of[-1,1]){sash(g,s*w*.24,y+H1+.75,fz,min(1.8,w*.3),1.2,0,s>0,true);sash(g,s*x1,y+H1+.85,-d*.1,1.1,1,s,false)}
  g.box(0,y+H1+.62,fz+.3,w-.5,.07,.5,0x8a877e,3);for(let u=-x1+.3;u<x1-.25;u+=.2)g.box(u,y+H1+.69,fz+.52,.03,.55,.03,ALU,15);g.box(0,y+H1+1.24,fz+.52,w-.5,.05,.07,ALU,15);
- const ry=roof(g,w,d,top,'gable',rc,2);for(const a of[-x1,x1])g.tri([a,top,-fz],[a,top,fz],[a,ry-.14,0],wc,15);antenna(g,-x1*.5,ry-.05,0);utilities(g,w,d,y);
- /* wares and a banner by the door */
- for(let i=0;i<3;i++){const u=x1-.6-i*.62;g.box(u,0,fz+.6,.55,.34,.4,[0xc8382c,0xe8b820,0x3a6aa8][i],15);for(let q=0;q<4;q++)g.blob(u-.18+q*.12,.4,fz+.6,.07,.06,.07,[0xd83a2a,0x4a8a30,0xe8a020][i],0,.1,4)}
- g.tube([-x1+.1,0,fz+1.3],[-x1+.1,2.5,fz+1.3],.022,.022,0xd8dcde,15,4);g.box(-x1+.36,.8,fz+1.3,.46,1.65,.02,band,14);circle(-x1+.1,fz+1.3,.08);
- act(0,1.3,fz+.3,'店先の張り紙',()=>panel(opt.name||'みどり商店','本日はお休みです。\nご用の方は裏の勝手口へ。\n\n「暑いので、裏の井戸水でラムネを冷やしています」'))}
+ const ry=roof(g,w,d,top,'gable',rc,2);for(const a of[-x1,x1])g.tri([a,top,-fz],[a,top,fz],[a,ry-.14,0],wc,15);antenna(dtl(),-x1*.5,ry-.05,0);utilities(dtl(),w,d,y);
+ shopDress(L,g,fz,y,band)}
 const wm_=k=>k%2?3:15;
