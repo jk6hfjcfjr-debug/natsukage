@@ -9,7 +9,7 @@ function busModel(g,D,u,v){const CR=0xf0ead4,GN=0x2f7a58,GL=0x5c7884,L=8.2,W=2.3
  for(const a of[-L/2+.55,.7]){D.box(u+a,.5,v+W/2+.012,.9,1.75,.02,0x33464f,7);for(const k of[-.45,0,.45])D.box(u+a+k,.5,v+W/2+.03,.05,1.75,.02,ALU,15)}
  for(const s of[-1,1]){D.tube([u-L/2,2.1,v+s*W*.46],[u-L/2-.28,1.9,v+s*(W*.5+.16)],.02,.02,0x222222,4,5);D.box(u-L/2-.3,1.6,v+s*(W*.5+.18),.07,.34,.18,0x222222,4);D.box(u-L/2-.02,.72,v+s*W*.32,.03,.14,.32,0xfff4d0,7);D.box(u+L/2+.02,.72,v+s*W*.36,.03,.24,.18,0xb82020,15)}
  for(const a of[-L/2-.04,L/2+.04])g.box(u+a,.38,v,.12,.22,W+.04,0x55585c,15);
- wall(u-L/2,v-W/2,u+L/2,v+W/2,0,2.8)}
+}
 function stationPlaza(){const{x,z,hw,hd}=PLAZA;
  for(let a=-14;a<=14;a+=7)for(const b of[-5,5])footprints.push({x:x+a,z:z+b,r:6.5});
  raise(x,z,0,0,g=>{const D=dtl(),TILE=0x8f8270,KERB=0xc8c6bc;
@@ -34,7 +34,7 @@ function stationPlaza(){const{x,z,hw,hd}=PLAZA;
    shopBench(g,D,(u0+u1)/2,9.6,3.6,0x2f6a58);board(g,(u0+u1)/2,2.17,8.26,2.6,.36,sign(['夏影駅前　町営バスのりば'],460,60,'#f2efe0','#1f4a38',32),PI,false);
    g.tube([.2,.09,8],[.2,2.3,8],.04,.04,0x555a5c,4);g.tube([.2,2.45,7.95],[.2,2.45,8.05],.34,.34,0xd8601c,15,18);board(D,.2,2.45,7.9,.44,.44,sign(['バス'],90,90,'#f2e8c8','#8a2a1a',34),PI,false);
    board(g,.2,1.45,7.94,.5,.8,sign(['時刻表','7:12','10:40','13:40','17:05'],130,200,'#fbfaf0','#1a2a22',24),PI,false);circle(.2,8,.15);
-   busModel(g,D,-3.6,5.7);board(D,-7.72,2.52,5.7,1.5,.34,sign(['星見口　ゆき'],220,50,'#101418','#ffb428',30),-PI/2,false);
+   addVehicle('bus',x-3.6,z+5.7,-PI/2,0x2f7a58);
    act(-1,1.4,7.8,'バス停の時刻表',()=>panel('夏影駅前バス停','町営バス　星見口ゆき\n7:12　10:40　13:40　17:05\n\n停まっているバスは発車を待っている。'))}
   /* taxi rank */
   {g.tube([5.6,.09,8],[5.6,2.2,8],.035,.035,0xd8dcde,4);board(g,5.6,2.25,8,1.15,.5,sign(['タクシーのりば'],260,90,'#1f4a9a','#ffffff',32),PI);circle(5.6,8,.1);
@@ -43,7 +43,7 @@ function stationPlaza(){const{x,z,hw,hd}=PLAZA;
   for(let a=6.4;a<=14;a+=2.5)D.box(a,.023,-8.4,.09,.004,4.4,0xeeece0,15);D.box(10.2,.023,-6.2,7.6,.004,.09,0xeeece0,15);
   /* bicycle park with a low roof */
   for(const b of[-9.6,-3.2])for(const a of[-13.9,-12.2]){g.tube([a,0,b],[a,2,b],.04,.04,0x8a9094,4);circle(a,b,.07)}g.box(-13.05,2,-6.4,2.2,.07,7,0x9aa4a8,4);
-  for(let i=0;i<8;i++)bicycle(D,-13.1,-9+i*.75);wall(-13.9,-9.4,-12.3,-3.4,0,1);board(g,-13.05,1.8,-2.86,1.3,.3,sign(['自転車置場'],200,50,'#f2f0e4','#2a2a2a',30),0);
+  for(let i=0;i<8;i++)addVehicle('cycle',x-13.1,z-9+i*.75,PI/2,[0x8a2f30,0x2f4a6a,0x3a5a48][i%3]);board(g,-13.05,1.8,-2.86,1.3,.3,sign(['自転車置場'],200,50,'#f2f0e4','#2a2a2a',30),0);
   /* lamps, post box, town map, drinks */
   for(const[a,b]of[[-14.2,6.9],[14.4,6.9],[-14.2,-10.4],[14.4,-10.4],[7.6,-2]]){g.tube([a,0,b],[a,4.2,b],.085,.06,0x3f5a4a,15,8);g.tube([a,4.2,b],[a,4.32,b],.34,.24,0x3f5a4a,15,12);g.blob(a,4.08,b,.2,.17,.2,0xfff2c8,8,0,10);lamp(a,4,b,1.3);circle(a,b,.14)}
   for(const a of[3,4.3]){D.box(a+12.9,.09,9.9,.5,.9,.4,a<4?0x3a7a4a:0x2a5a9a,15);D.box(a+12.9,.99,9.9,.54,.06,.44,0x222222,4)}

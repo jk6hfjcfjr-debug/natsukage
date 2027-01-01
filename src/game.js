@@ -166,7 +166,7 @@ function tap(x,y){if(!started||!VP)return;$('menu').hidden=true;let best,bd=90;f
 /* ---------- traffic: kei truck ---------- */
 let truck,truckX=20,truckD=1;
 const PARK=[15.15,12.6,PI/2];
-function buildTruck(){circles.push([PARK[0]+cos(PARK[2])*.9,PARK[1]-sin(PARK[2])*.9,.8],[PARK[0]-cos(PARK[2])*.9,PARK[1]+sin(PARK[2])*.9,.8]);const g=new Geo(),W=0xf1f3f0,DK=0x17191b,glass=0x52646e,P=15,hw=.72;
+function buildTruck(){const g=new Geo(),W=0xf1f3f0,DK=0x17191b,glass=0x52646e,P=15,hw=.72;
  /* cab: extruded side profile with chamfered flanks */
  const prof=[[.42,.5],[1.66,.5],[1.73,.62],[1.73,1.08],[1.66,1.19],[1.42,1.78],[1.24,1.9],[.52,1.9],[.42,1.8]],cx=1.05,cy=1.15;
  const at=(p,z,k)=>[cx+(p[0]-cx)*k,cy+(p[1]-cy)*k,z];
@@ -242,10 +242,8 @@ function scene(vp,mode){ /* mode 0 main, 1 shadow, 2 reflection */
  for(const d of doors)if(hypot(d.x-cx,d.z-cz)<90)draw(d.m,mul(trs(d.x,d.y,d.z,d.a),trs(-d.open*d.w*.96,0,0,0)));
  for(let i=0;i<CARS;i++){const c=train.car(i),mm=trs(c.x,0,c.z,c.a);if(!vis(P,c.x,2,c.z,9))continue;draw(train.m,mm);if(mode==0&&Math.hypot(c.x-cx,c.z-cz)<45)draw(train.inner,mm);if(!player.inTrain)draw(train.glass,mm);
    draw(train.cab,i==CARS-1?mm:mul(mm,trs(0,0,0,Math.PI)));if(i==0){draw(train.panto,mm);draw(train.bellows,mul(mm,trs(CARLEN/2,0,0,0)))}for(const s of[-1,1])for(const lx of[-4.2,4.2]){const off=s<0?train.open*(lx<0?-1.35:1.35):0;const dm=mul(mm,trs(lx+off,0,s*(off?1.53:1.45),0));draw(train.door,dm);if(!player.inTrain)draw(train.dglass,mul(dm,trs(0,0,s*.03,0)))}}
- {const P0=roads[0].pts,k=clamp(floor(truckX),0,P0.length-2),t=truckX-k,a=P0[k],b=P0[k+1],an=atan2(-(b[1]-a[1])*truckD,(b[0]-a[0])*truckD),l=hypot(b[0]-a[0],b[1]-a[1]),off=1.2*truckD,x=lerp(a[0],b[0],t)-(b[1]-a[1])/l*off,z=lerp(a[1],b[1],t)+(b[0]-a[0])/l*off;draw(truck,trs(x,max(lerp(a[2],b[2],t),ground(x,z))+.07,z,an))}
- drawVehicles(draw,mode,cx,cz);
- draw(truck,trs(PARK[0],ground(PARK[0],PARK[1]),PARK[1],PARK[2]));
- for(const p of parked)if(hypot(p[0]-cx,p[1]-cz)<(mode==0?130:60))draw(truck,trs(p[0],ground(p[0],p[1]),p[1],p[2]));
+ {const P0=roads[0].pts,k=clamp(floor(truckX),0,P0.length-2),t=truckX-k,a=P0[k],b=P0[k+1],an=atan2(-(b[1]-a[1])*truckD,(b[0]-a[0])*truckD),l=hypot(b[0]-a[0],b[1]-a[1]),off=1.2*truckD,x=lerp(a[0],b[0],t)-(b[1]-a[1])/l*off,z=lerp(a[1],b[1],t)+(b[0]-a[0])/l*off;if(!traffic.taken){Object.assign(traffic,{x,z,a:an,y:max(lerp(a[2],b[2],t),ground(x,z))+.07});draw(truck,trs(x,traffic.y,z,an))}}
+ drawVehicles(draw,mode,cx,cz,(x,y,z,r)=>vis(P,x,y,z,r));
  if(mode!=2)for(const m of placed){const d=hypot(m.position.x-cx,m.position.z-cz);if(d<(mode==1?80:220))list.push(m)}
  const farR=170*max(.7,quality);
  for(const s of sets){if(s.sup&&hypot(s.sup.x-cx,s.sup.z-cz)-90>farR)continue;const d=hypot(s.x-cx,s.z-cz)-s.S*.7,t=s.type,tree=s.lo!=null;let set;

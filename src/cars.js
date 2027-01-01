@@ -48,7 +48,7 @@ function miniOff(g,D,C){const W=1.4,h=W/2,GL=0x3f525c,DK=0x1d1f21,CH=0xc9cdd1,r=
  g.box(0,.44,1.6,1.46,.2,.16,DK,15);g.box(0,.47,1.69,.33,.165,.01,0xe8d830,15);g.box(0,.44,-1.62,1.4,.18,.14,DK,15);g.box(.4,.64,-1.6,.33,.165,.012,0xe8d830,15);
  g.tube([-.14,1.03,-1.55],[-.14,1.03,-1.76],.34,.34,DK,0,16);g.tube([-.14,1.03,-1.76],[-.14,1.03,-1.8],.34,.22,DK,0,16);g.tube([-.14,1.03,-1.8],[-.14,1.03,-1.81],.22,.002,0x8a9094,15,16)}
 /* Natsukage taxi: a three-box saloon of the period in its own green livery */
-function taxi(x,z,a){raise(x,z,a,ground(x,z),g=>{const D=dtl(),W=1.62,h=W/2,GR=0x12903a,WH=0xf2f1ea,YE=0xffc814,DK=0x17191b,CH=0xd2d6da,GL=0x466068,r=.32;
+function taxiBody(g,D){const W=1.62,h=W/2,GR=0x12903a,WH=0xf2f1ea,YE=0xffc814,DK=0x17191b,CH=0xd2d6da,GL=0x466068,r=.32;
  prism(g,[[-2.14,.36],[2.14,.36],[2.18,.62],[2.12,.86],[.88,.98],[-1.34,.99],[-2.1,.95],[-2.18,.66]],W,GR,15,.02);
  prism(g,[[-1.38,.98],[.9,.98],[.28,1.45],[-.92,1.45]],W-.12,GL,7,.07);
  prism(g,[[-.98,1.45],[.32,1.45],[.18,1.52],[-.82,1.52]],W-.24,GR,15,.04);
@@ -68,11 +68,9 @@ function taxi(x,z,a){raise(x,z,a,ground(x,z),g=>{const D=dtl(),W=1.62,h=W/2,GR=0
  /* roof lamp */
  g.box(0,1.52,-.3,.44,.05,.2,GR,15);g.box(0,1.57,-.3,.38,.19,.15,0xf6f4e6,6);const t=sign(['夏影'],120,60,'#f6f4e6','#147a3c',42);for(const[k,rt]of[[-.222,0],[-.378,PI]])board(g,0,1.665,k,.34,.16,t,rt,false);
  const n=sign(['夏影タクシー'],300,50,'#f2f1ea','#b02820',38);for(const s of[-1,1])board(D,s*(h+.018),.795,1.35,.7,.11,n,s*PI/2,false);
- wall(-h,-2.2,h,2.2,0,1.5)})}
-function car(x,z,a,type,col){const y=ground(x,z);if(MODELS.car){raise(x,z,a,y,()=>{model('car',1.7,type=='kei'||type=='mini'?3.4:4.3,()=>wall(-.8,-1.8,.8,1.8,0,1.5))});return}
- if(type=='kei'&&col==null&&rnd()<.4)type='mini';
- raise(x,z,a,y,g=>{const D=dtl();if(type=='kei'||type=='mini'){const m=type=='mini',L=3.4,W=1.5;(m?miniOff:keiWagon)(g,D,col??(m?MINIC:KEIC)[floor(rnd()*5)]);wall(-W/2,-L/2,W/2,L/2,0,1.5);return}
-  const C=col??CARC[floor(rnd()*CARC.length)],DK=0x1a1c1e,GL=0x3a4a54,[W,L]=type=='sedan'?[1.62,4.2]:[1.66,4.3];
+ }
+const taxi=(x,z,a)=>addVehicle('taxi',x,z,a,0x12903a);
+function saloonBody(g,D,type,C){const DK=0x1a1c1e,GL=0x3a4a54,[W,L]=type=='sedan'?[1.62,4.2]:[1.66,4.3];
  g.box(0,.32,0,W,.46,L,C,15);g.box(0,.24,0,W-.06,.12,L-.2,DK,4);
  const cz=type=='sedan'?-.15:-.55,cl=type=='sedan'?2.05:2.9,ch=.58;
  g.box(0,.78,cz,W-.14,ch*.78,cl,GL,7);g.box(0,.78+ch*.78,cz-.04,W-.12,ch*.22,cl-.32,C,15);
@@ -80,4 +78,8 @@ function car(x,z,a,type,col){const y=ground(x,z);if(MODELS.car){raise(x,z,a,y,()
  for(const s of[-1,1])for(const k of[-.33,.33]){const wx=s*(W/2-.1),wz=k*L;g.tube([wx,.3,wz],[wx+s*.14,.3,wz],.3,.3,DK,0,12);g.tube([wx+s*.14,.3,wz],[wx+s*.16,.3,wz],.17,.17,0xc4c8cc,15,10);g.tube([wx+s*.02,.3,wz],[wx+s*.12,.3,wz],.3,.001,DK,0,12)}
  for(const s of[-1,1]){g.box(s*W*.33,.58,L/2,.3,.14,.04,0xfff4d0,7);g.box(s*W*.36,.58,-L/2,.18,.22,.04,0xb82020,15);g.box(s*(W/2+.08),.9,cz+cl/2-.05,.14,.12,.08,DK,4)}
  g.box(0,.42,L/2+.01,W*.5,.14,.04,DK,4);g.box(0,.36,L/2+.04,.34,.17,.02,0xe8d830,15);g.box(0,.36,-L/2-.04,.34,.17,.02,0xe8d830,15);
- wall(-W/2,-L/2,W/2,L/2,0,1.5)})}
+ }
+/* every car in town can be driven, so each becomes a vehicle rather than part of the scenery */
+function car(x,z,a,type,col){if(MODELS.car){raise(x,z,a,ground(x,z),()=>{model('car',1.7,type=='kei'||type=='mini'?3.4:4.3,()=>wall(-.8,-1.8,.8,1.8,0,1.5))});return}
+ if(type=='kei'&&col==null&&rnd()<.4)type='mini';
+ const set=type=='mini'?MINIC:type=='kei'?KEIC:CARC;addVehicle(type,x,z,a,col??set[floor(rnd()*(set==CARC?CARC.length:5))])}
