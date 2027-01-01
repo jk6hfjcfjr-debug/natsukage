@@ -624,6 +624,7 @@ function buildTerrain(){
     const w=rr(6,10),d=rr(5,7),h=rr(3,5.4),wc=[0xe4e1d6,0xc7bda6,0x9fa8a6,0xd9d0bc][floor(rnd()*4)],rc=hex([0x3b4048,0x4a5568,0x6a3b32,0x66625f][floor(rnd()*4)]);g.box(x,y,z,w,h,d,wc,15);
     for(const s of[-1,1])g.quad([x-w/2-.4,y+h,z+s*(d/2+.4)],[x+w/2+.4,y+h,z+s*(d/2+.4)],[x+w/2+.4,y+h+1.5,z],[x-w/2-.4,y+h+1.5,z],rc,2);for(const s of[-1,1])g.tri([x+s*w/2,y+h,z-d/2],[x+s*w/2,y+h,z+d/2],[x+s*w/2,y+h+1.4,z],hex(wc),15)}}
   for(const g of cells.values())statics.push(g.mesh())}
+ buildInteriors();
  for(const g of chunks.values())if(g.v.length)statics.push(g.mesh());chunks.clear();
  for(const g of fineChunks.values())if(g.v.length)fines.push(g.mesh());fineChunks.clear();
  for(const g of detailChunks.values())if(g.v.length)details.push(g.mesh());detailChunks.clear();

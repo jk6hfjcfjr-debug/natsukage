@@ -89,7 +89,7 @@ for(int i=0;i<6;i++){float r=sqrt((float(i)+.5)/6.),t=float(i)*2.4;s+=texture(uS
 float edge=smoothstep(.4,.5,max(abs(p.x-.5),abs(p.y-.5)));return mix(s/6.,1.,edge);}
 /* mountains shading the valley: march the height map toward the sun */
 float hillShade(){if(uSun.y>.75)return 1.;float t=7.,k=1.;for(int i=0;i<11;i++){vec3 p=vW+uSun*t;float h=textureLod(uHeight,p.xz/1536.+.5,0.).r;k=min(k,clamp(1.+(p.y+1.-h)*14./t,0.,1.));t*=1.45;}return k;}
-void main(){int m=int(vM+.5);
+void main(){int m=int(vM+.5);bool indoor=m>=40;if(indoor)m-=40;
 if(m>=20&&m<=23){float a=texture(uTex,vec3(vU,float(m-11)),-.6).a;if(a<.36)discard;}
 if(uDepthOnly>.5){o=vec4(1);return;}
 if(uClip>.5&&vW.y<-.02)discard;
@@ -164,6 +164,7 @@ if(forest>.05){float d=smoothstep(.45,.68,fb(vW.xz*.9+sin(uT*.8+vW.x*.3)*.12));s
 vec3 amb=mix(vec3(.17,.14,.09),uZen*.78+uHor*.3,n.y*.5+.5);
 vec3 col=c*(uSunCol*nl*sh*1.45+amb*.82*ao);
 for(int i=0;i<4;i++){vec3 l=uLamp[i].xyz-vW;float d=length(l);col+=c*vec3(1.,.66,.34)*uLamp[i].w*max(dot(n,l/d),.15)/(1.+d*d*.12);}
+if(indoor)col+=c*mix(vec3(.2,.185,.16),vec3(.46,.35,.22),uNight)*(.8+.2*max(n.y,0.)+.16*abs(n.z));
 vec3 H=normalize(uSun+V);col+=uSunCol*sh*pow(max(dot(n,H),0.),gloss)*(spec*(.5+tx.r)+wet*.45);
 if(wet>0.){vec3 r=reflect(-V,n);float fr=.04+.96*pow(1.-max(dot(n,V),0.),4.);col=mix(col,skyBase(normalize(vec3(r.x,abs(r.y),r.z))),clamp(puddle*(.25+fr)+wet*fr*.2,0.,.85));}
 col=mix(col,vec3(1.3,.82,.4)*(m==8?1.6:.8),glow);

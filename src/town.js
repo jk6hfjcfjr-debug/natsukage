@@ -105,9 +105,10 @@ function buildFacilities(){
   win(g,-2.6,.9,3.03,2.6,1.4);closedDoor(g,1.2,0,3.06,1.8,2.2);win(g,3.3,.9,3.03,1.3,1.4);g.box(1.2,2.28,3.6,2.6,.07,1.1,0xd2552c,15);
   act(-2.6,1.4,3.3,'郵便局の窓をのぞく',()=>panel('夏影郵便局','営業時間 九時〜十七時\n\n「暑中見舞いはがき 発売中」'))});
  {const[x,z]=FAC.post;post(x+5,z+4.6)}
- at('grocery',g=>{block(g,8.4,3.2,5.4,0xcfc3a8,0x4c6a58);g.box(0,2.45,2.75,8.42,.75,.06,0x2f5c46,15);board(g,0,2.83,2.82,6,.6,TSG.nats,0,false);
-  [-2.6,0,2.6].forEach((s,i)=>{pane(g,s,.35,2.73,2.3,1.85,SHOPART.rooms.goods,i,3);for(const k of[-1.15,0,1.15])g.box(s+k,.32,2.74,.06,1.92,.05,ALU,15);for(const h of[.33,2.2])g.box(s,h,2.74,2.38,.06,.05,ALU,15)});for(let i=0;i<10;i++){const u=-4+i*.8;g.quad([u,2.42,2.76],[u+.8,2.42,2.76],[u+.8,2.02,3.9],[u,2.02,3.9],hex(i%2?0xe8e4d8:0x2f7a58),14)}
-  for(let i=0;i<5;i++){const u=-3.4+i*.8;solid(g,u,0,3.5,.7,.55,.5,0x8a6a40,1);for(let k=0;k<8;k++)g.blob(u-.22+(k%4)*.15,.63,3.4+floor(k/4)*.18,.09,.08,.09,[0xd83a2a,0xe8a020,0x4a8a30,0xe8d030,0x6a3a7a][i],0,.1,5)}
+ at('grocery',g=>{g.box(0,3.2,0,8.7,.22,5.7,0x4c6a58,3);g.box(0,-1,0,8.6,1.15,5.6,0x9a968a,3);shell(g,{x1:4.2,zb:-2.7,zf:2.7,y:.16,H:3.04,out:0xcfc3a8});furnish(I=>fitGrocer(I,{x1:4.06,zb:-2.68,zf:2.7,y:.16,H:3.04}));
+  g.box(0,2.45,2.75,8.42,.75,.06,0x2f5c46,15);board(g,0,2.83,2.82,6,.6,TSG.nats,0,false);
+  for(let i=0;i<10;i++){const u=-4+i*.8;g.quad([u,2.42,2.76],[u+.8,2.42,2.76],[u+.8,2.02,3.9],[u,2.02,3.9],hex(i%2?0xe8e4d8:0x2f7a58),14)}
+  for(let i=0;i<5;i++){const u=[-3.6,-2.8,-2,2.2,3][i];solid(g,u,0,3.5,.7,.55,.5,0x8a6a40,1);for(let k=0;k<8;k++)g.blob(u-.22+(k%4)*.15,.63,3.4+floor(k/4)*.18,.09,.08,.09,[0xd83a2a,0xe8a020,0x4a8a30,0xe8d030,0x6a3a7a][i],0,.1,5)}
   act(0,1.2,3.2,'店先をのぞく',()=>panel('お酒・食品 なつや','朝採れトマト 一袋二百円\nラムネ冷えてます\n\n奥でラジオの野球中継が鳴っている。'))});
  at('motors',g=>{asphalt(g,-8.8,-2,8.8,13);g.box(0,.04,0,.1,.01,.1,0);for(let u=-7.5;u<=7.5;u+=2.6)g.box(u,.035,5.4,.08,.01,3.6,0xe8e6de,3);
   raise2(g,0,0);block(g,13,3.3,6,0xd8dade,0x8f9296);for(const u of[-4.6,-1.8,1,3.8])win(g,u,.35,3.04,2.5,2,0x8a9096);
@@ -217,10 +218,10 @@ function heisei(L){const{w,d}=L,g=geoAt(L.x,L.z),x1=w/2,fz=d/2,y=.45,H1=2.7,H2=2
  antenna(dtl(),hip?0:x1*.55,ry-.05,0);utilities(dtl(),w,d,y)}
 function shopHouse(L){const{w,d,opt}=L,g=geoAt(L.x,L.z),x1=w/2,fz=d/2,y=.2,H1=2.9,H2=2.45,top=y+H1+H2;
  const wc=hex(opt.wall||0xd9d0bc),rc=hex(opt.roof||0x4d4a4a),k=opt.sign??(opt.name&&opt.name[0]=='駅'?1:0),band=[0x2f5c46,0x8a3426,0x2a4a7a,0x8a6420][k%4];
- g.box(0,-.6,0,w+.1,.82,d+.1,0x9c988e,15);solid(g,0,y,0,w,H1,d,0xb8b0a0,15);solid(g,0,y+H1,0,w,H2,d,opt.wall||0xd9d0bc,15);
- /* glazed shop front: four aluminium sliding doors over a tiled apron */
- const n=4,pw=(w-.9)/n;g.box(0,y,fz+.02,w-.7,.34,.06,0x7a6a5a,11);for(let i=0;i<n;i++){const u=-(w-.9)/2+(i+.5)*pw;pane(g,u,y+.34,fz+.055,pw-.03,1.95,SHOPART.rooms[tradeOf(opt.name||'')],i,n);for(const s of[-.5,.5])g.box(u+s*(pw-.04),y+.34,fz+.07,.055,1.95,.05,ALU,15);for(const h of[0,.75,1.95])g.box(u,y+.34+h-.02,fz+.07,pw,.05,.05,ALU,15);
-  if(i==0){g.box(u,y+1.35,fz+.09,.42,.55,.01,[0xf2e8c8,0xf4f4ee,0xf0d060][i%3],10);g.box(u,y+1.7,fz+.1,.34,.1,.01,band,15)}}
+ g.box(0,-.6,0,w+.1,.8,d+.1,0x9c988e,15);solid(g,0,y+H1,0,w,H2,d,opt.wall||0xd9d0bc,15);
+ /* open shop front and a room you can walk into */
+ shell(g,{x1,zb:-fz,zf:fz,y,H:H1,out:opt.wall||0xd9d0bc,floor:k%2?0x7a5a3a:0x8d8a82,fm:k%2?1:0});
+ furnish(I=>fitShop(I,tradeOf(opt.name||''),opt.name||'',{x1:x1-.14,zb:-fz+.02,zf:fz,y,H:H1}));
  for(const a of[-x1+.17,x1-.17])g.box(a,y,fz+.05,.34,H1,.12,wc,wm_(k));
  /* sign board, striped awning, hanging side sign */
  g.box(0,y+2.42,fz+.1,w-.05,.66,.14,0xece4d0,10);const uv=opt.sign!=null?TSG.shops[opt.sign]:k==1?SG.eat:SG.shop;board(g,0,y+2.75,fz+.19,min(w-.5,4.8),.58,uv,0,false);

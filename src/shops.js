@@ -55,30 +55,30 @@ function crate(d,x,y,z,col){d.box(x,y,z,.5,.28,.36,col,15);for(let i=0;i<4;i++)f
 function eatery(title,text,dishes){return()=>panel(title,text,dishes.map(([n,m])=>[n+'を頼む',()=>{audio.door();toast(m)}]))}
 /* 駅前食堂 はるや */
 function diner(L){const{w,d}=L,g=geoAt(L.x,L.z),D=dtl(),x1=w/2,fz=d/2,y=.15,H1=3,H2=2.25,top=y+H1+H2,S=SHOPART;
- g.box(0,-.6,0,w+.1,.77,d+.1,0x9c988e,15);solid(g,0,y,0,w,H1,d,0xe2d6bc,15);solid(g,0,y+H1,0,w,H2,d,0xd6c7a8,15);
+ g.box(0,-.6,0,w+.1,.75,d+.1,0x9c988e,15);shell(g,{x1,zb:-fz,zf:fz,y,H:H1,door:1.4,out:0xe2d6bc,floor:0x7a5a3a,fm:1,trim:0x4a3020});furnish(I=>fitDiner(I,{x1:x1-.14,zb:-fz+.02,zf:fz,y,H:H1}));solid(g,0,y+H1,0,w,H2,d,0xd6c7a8,15);
  const ry=roof(g,w,d,top,'gable',hex(0x6a3a30),2);for(const a of[-x1,x1])g.tri([a,top,-fz],[a,top,fz],[a,ry-.14,0],hex(0xd6c7a8),15);antenna(D,-x1*.5,ry-.05,0);utilities(D,w,d,y);
  /* tiled lower wall and timber posts */
- g.box(0,y,fz+.02,w,.75,.05,0x5a3a2a,11);for(const a of[-x1+.08,-2.15,.95,x1-.08])g.box(a,y,fz+.06,.15,H1,.1,0x4a3020,1);
+ for(const s of[-1,1])g.box(s*(x1+1.4)/2,y,fz+.02,x1-1.4,.64,.05,0x5a3a2a,11);for(const a of[-x1+.08,x1-.08])g.box(a,y,fz+.06,.15,H1,.1,0x4a3020,1);
  /* tiled lean-to over the front */
  const ex=fz+1.15;g.quad([-x1-.25,2.72,ex],[x1+.25,2.72,ex],[x1+.25,3.12,fz],[-x1-.25,3.12,fz],hex(0x6a3a30),2);g.quad([-x1-.25,2.64,ex],[-x1-.25,3.04,fz],[x1+.25,3.04,fz],[x1+.25,2.64,ex],[.34,.24,.16],1);g.box(0,2.62,ex,w+.5,.11,.06,0x4a3020,1);
  for(let a=-x1-.15;a<x1+.25;a+=.27){D.tube([a,2.75,ex+.02],[a,3.16,fz],.04,.04,0x7a463a,15,6);D.blob(a,2.74,ex+.03,.052,.052,.03,0x4a2a24,15,0,6)}
  /* sign and upper windows */
  board(g,0,3.72,fz+.1,4.5,.88,S.diner,0,false);g.box(0,3.25,fz+.04,4.66,.95,.08,0x2a1a10,1);for(const s of[-1,1]){sash(g,s*3.15,y+H1+.65,fz,1.15,1,0,false,true);D.tube([s*1.6,4.45,fz+.1],[s*1.6,4.4,fz+.45],.015,.015,0x222222,4,4);D.blob(s*1.6,4.38,fz+.47,.09,.05,.09,0x2a2a2a,15,0,8);lamp(s*1.6,4.2,fz+.7,.5);sash(g,s*x1,y+1.2,-d*.1,1.1,1,s,false)}
  /* sliding doors with frosted glass, noren, "open" tag */
- const dx=-.6;g.box(dx,y,fz+.03,2.75,2.4,.05,0x3a2618,1);for(const s of[-.65,.65]){g.box(dx+s,y+.45,fz+.07,1.18,1.82,.03,0xd9d6c4,8);for(const k of[-.59,0,.59])D.box(dx+s+k,y+.08,fz+.1,.05,2.22,.04,0x6a4428,1);for(const h of[.08,.45,1.05,1.65,2.27])D.box(dx+s,y+h,fz+.1,1.24,.045,.045,0x6a4428,1)}
- noren(D,dx,1.72,fz+.3,2.7,.72,S.noren);board(D,dx+.62,1.25,fz+.14,.42,.19,S.open,0,false);lamp(dx,2.4,fz+.8,1.1);
+ const dx=0;
+ noren(D,dx,1.72,fz+.3,2.7,.72,S.noren);board(D,dx+1.75,1.25,fz+.14,.42,.19,S.open,0,false);lamp(dx,2.4,fz+.8,1.1);
  /* show case of wax food */
- const cx=2.45;solid(g,cx,0,fz+.38,2.5,.72,.62,0x6a4428,1);g.box(cx,.72,fz+.14,2.46,1.28,.05,0xf6efd8,6);g.box(cx,2,fz+.38,2.56,.14,.66,0x6a4428,1);
+ const cx=x1-1.28;solid(g,cx,0,fz+.38,2.5,.72,.62,0x6a4428,1);g.box(cx,.72,fz+.14,2.46,1.28,.05,0xf6efd8,6);g.box(cx,2,fz+.38,2.56,.14,.66,0x6a4428,1);
  for(const a of[-1.23,-.41,.41,1.23])D.box(cx+a,.72,fz+.66,.035,1.28,.035,ALU,15);for(const h of[.74,1.36]){D.box(cx,h,fz+.42,2.44,.025,.5,0xd8d4c4,15);D.box(cx,h-.02,fz+.68,2.44,.05,.02,ALU,15)}
  for(let r=0;r<2;r++)for(let i=0;i<5;i++){const u=cx-.96+i*.48,yy=.765+r*.62,k=(i+r*2)%5;foods(D,u,yy,fz+.42,k);D.box(u,yy,fz+.62,.16,.07,.012,0xfaf6e8,15);D.box(u,yy+.025,fz+.628,.1,.018,.002,0x8a1a10,15)}
  /* menu stand, bench, ice flag, lanterns */
  g.box(-3.25,0,fz+.75,.06,1.3,.06,0x4a3020,1);g.box(-3.25,.4,fz+.76,.72,1.05,.05,0x4a3020,1);board(D,-3.25,.93,fz+.8,.65,.95,S.menuD,0,false);circle(-3.25,fz+.75,.25);
- shopBench(g,D,-2.35,fz+.4,1.15);D.tube([-x1-.05,0,fz+1.35],[-x1-.05,2.3,fz+1.35],.018,.018,0xd8dcde,15,5);board(D,-x1+.24,1.75,fz+1.35,.52,.58,S.ice);circle(-x1-.05,fz+1.35,.06);
- for(const a of[-2.3,1.05])chochin(D,a,1.75,fz+.95);
+ shopBench(g,D,-2.15,fz+.4,1.15);D.tube([-x1-.05,0,fz+1.35],[-x1-.05,2.3,fz+1.35],.018,.018,0xd8dcde,15,5);board(D,-x1+.24,1.75,fz+1.35,.52,.58,S.ice);circle(-x1-.05,fz+1.35,.06);
+ for(const a of[-1.7,1.5])chochin(D,a,1.75,fz+.95);
  /* kitchen duct, crates, pot plants */
  D.box(x1+.2,2,-d*.2,.4,.5,.6,0xa8aca8,15);D.tube([x1+.24,2.5,-d*.2],[x1+.24,top+.9,-d*.2],.13,.13,0x9aa0a4,15,10);D.box(x1+.24,top+.9,-d*.2,.38,.12,.38,0x777c80,15);
  for(let i=0;i<3;i++)crate(D,x1+.35,i*.3,1.7,i%2?0xe8b820:0xc83028);
- for(const a of[-.0+.95,3.9]){D.tube([a,0,fz+.95],[a,.26,fz+.95],.11,.15,0xa2553a,3,8);D.blob(a,.42,fz+.95,.19,.2,.19,0x4a7a30,0,.4,7)}
+ for(const a of[-1.6,3.9]){D.tube([a,0,fz+.95],[a,.26,fz+.95],.11,.15,0xa2553a,3,8);D.blob(a,.42,fz+.95,.19,.2,.19,0x4a7a30,0,.4,7)}
  act(dx,1.3,fz+.5,'食堂に声をかける',eatery('駅前食堂 はるや','「いらっしゃい。外の縁台で食べていきな」\n\nラーメン 四五〇円　かつ丼 六五〇円\nかき氷 二五〇円',[['ラーメン','縁台で熱いラーメンをすする。汗が出るのに、箸が止まらない。'],['かつ丼','甘辛いつゆがしみている。おばちゃんが漬物をおまけしてくれた。'],['かき氷','いちごのかき氷。こめかみがきんと痛む。']]))}
 const tradeOf=n=>n.includes('らーめん')?'ramen':n.includes('酒店')?'sake':n.includes('理容')?'barber':n.includes('豆腐')?'tofu':n.includes('電器')?'denki':n.includes('米')?'rice':'goods';
 /* a pane cut out of a painting: slice i of n */
