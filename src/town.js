@@ -60,17 +60,6 @@ function planStreets(){
 }
 const ground0=(x,z)=>natural(x,z);
 /* ---------- vehicles (local +z is the nose) ---------- */
-const CARC=[0xe8eae6,0xb9bec2,0x2f4a6a,0x8a2a2a,0xd8d0b0,0x3a5a48,0x222428,0x9fc0c8];
-function car(x,z,a,type,col){const y=ground(x,z);if(MODELS.car){raise(x,z,a,y,()=>{model('car',1.7,type=='kei'?3.4:4.3,()=>wall(-.8,-1.8,.8,1.8,0,1.5))});return}raise(x,z,a,y,g=>{const C=col??CARC[floor(rnd()*CARC.length)],DK=0x1a1c1e,GL=0x3a4a54,
- [W,L]=type=='sedan'?[1.62,4.2]:type=='wagon'?[1.66,4.3]:[1.46,3.3];
- g.box(0,.32,0,W,.46,L,C,15);g.box(0,.24,0,W-.06,.12,L-.2,DK,4);
- const cz=type=='sedan'?-.15:type=='wagon'?-.55:-.3,cl=type=='sedan'?2.05:type=='wagon'?2.9:2.35,ch=type=='kei'?.82:.58;
- g.box(0,.78,cz,W-.14,ch*.78,cl,GL,7);g.box(0,.78+ch*.78,cz-.04,W-.12,ch*.22,cl-.32,C,15);
- for(const s of[-1,1])for(const k of[-.5,0,.5])g.box(s*(W/2-.07),.78,cz+k*(cl-.08),.07,ch*.8,.09,C,15);
- for(const s of[-1,1])for(const k of[-.33,.33]){const wx=s*(W/2-.1),wz=k*L;g.tube([wx,.3,wz],[wx+s*.14,.3,wz],.3,.3,DK,0,12);g.tube([wx+s*.14,.3,wz],[wx+s*.16,.3,wz],.17,.17,0xc4c8cc,15,10);g.tube([wx+s*.02,.3,wz],[wx+s*.12,.3,wz],.3,.001,DK,0,12)}
- for(const s of[-1,1]){g.box(s*W*.33,.58,L/2,.3,.14,.04,0xfff4d0,7);g.box(s*W*.36,.58,-L/2,.18,.22,.04,0xb82020,15);g.box(s*(W/2+.08),.9,cz+cl/2-.05,.14,.12,.08,DK,4)}
- g.box(0,.42,L/2+.01,W*.5,.14,.04,DK,4);g.box(0,.36,L/2+.04,.34,.17,.02,0xe8d830,15);g.box(0,.36,-L/2-.04,.34,.17,.02,0xe8d830,15);
- wall(-W/2,-L/2,W/2,L/2,0,1.5)})}
 /* ---------- yards ---------- */
 function leafTree(g,x,z,s,col){g.tube([x,-.2,z],[x,1.3*s,z],.09*s,.06*s,0x6a5440,17,6);for(const[a,b,c,r]of[[0,1.9,0,.7],[.45,1.55,.2,.45],[-.4,1.65,-.2,.48],[.1,2.35,-.1,.42]]){g.blob(x+a*s,b*s,z+c*s,r*s,r*.72*s,r*s,col,30,.42,5)}}
 function fenceRun(g,kind,x0,z0,x1,z1){const len=hypot(x1-x0,z1-z0);if(len<.3)return;const mx=(x0+x1)/2,mz=(z0+z1)/2,a=atan2(-(z1-z0),x1-x0),n=Math.ceil(len/.9);
