@@ -91,9 +91,11 @@ float edge=smoothstep(.4,.5,max(abs(p.x-.5),abs(p.y-.5)));return mix(s/6.,1.,edg
 float hillShade(){if(uSun.y>.75)return 1.;float t=7.,k=1.;for(int i=0;i<11;i++){vec3 p=vW+uSun*t;float h=textureLod(uHeight,p.xz/1536.+.5,0.).r;k=min(k,clamp(1.+(p.y+1.-h)*14./t,0.,1.));t*=1.45;}return k;}
 void main(){int m=int(vM+.5);bool indoor=m>=40;if(indoor)m-=40;
 if(m>=20&&m<=23){float a=texture(uTex,vec3(vU,float(m-11)),-.6).a;if(a<.36)discard;}
+if(m==35){vec2 p=vec2(vU.x/.11,vU.y/.22),w=max(fwidth(p),vec2(1e-3)),d=abs(fract(p+.5)-.5),t=vec2(.17,.1);
+ vec2 k=mix(clamp((t*.5-d)/w+.5,0.,1.),t,smoothstep(.45,1.,w));if(max(k.x,k.y)<=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))))discard;}
 if(uDepthOnly>.5){o=vec4(1);return;}
 if(uClip>.5&&vW.y<-.02)discard;
-vec3 n=normalize(vN);vec3 V=normalize(uCam-vW);bool leafy=(m>=20&&m<=22)||m==12||m==14;if((leafy||m==29||m==3)&&dot(n,V)<0.)n=-n;
+vec3 n=normalize(vN);vec3 V=normalize(uCam-vW);bool leafy=(m>=20&&m<=22)||m==12||m==14;if((leafy||m==29||m==3||m==35)&&dot(n,V)<0.)n=-n;
 vec3 c=vC;float spec=0.,gloss=20.,glow=0.,ao=1.,bump=0.,hgt=0.,forest=0.,muddy=0.;
 vec3 an=abs(n);vec2 pw=an.y>.6?vW.xz:(an.x>an.z?vW.zy:vW.xy);
 float dist=length(uCam-vW),near=1.-smoothstep(25.,90.,dist);
@@ -138,6 +140,12 @@ else if(m==5){
 else if(m==29){ /* dry stone wall: uv = metres along, height */
  tx=texture(uTex,vec3(vU*.42,15.));c*=tx.rgb*2.*(.8+.4*fb(vU*.5));hgt=tx.a;ao=.45+.55*tx.a;n=normalize(n+tn(vU*.42,15.,2.4)*near);
  c=mix(c,vec3(.09,.13,.035)*(tx.rgb*2.),smoothstep(.52,.72,fb(vU*vec2(.55,1.1)+9.))*.75);c*=1.-.3*smoothstep(.55,.8,fb(vec2(vU.x*2.6,vU.y*.3)));}
+else if(m==36){ /* pool water: clear blue with moving light on the bottom */
+ vec2 q=vW.xz*1.3;float t=uT*.5,w=ns(q+vec2(t,-t*.7)+ns(q*1.7-t)),w2=ns(q*2.3-vec2(t*.6,t));
+ c*=.85+.3*w2;c+=vec3(.25,.4,.42)*pow(1.-abs(w-.5)*2.,7.);spec=.9;gloss=90.;n=normalize(n+vec3(w-.5,0.,w2-.5)*.18);}
+else if(m==34){ /* schoolyard sand: fine grain, scuffs and the faint sweep of a rake */
+ vec2 q=vW.xz;vec4 s1=texture(uTex,vec3(q*.9,1.));float big=fb(q*.09+2.),mid=fb(q*.8),grit=ns(q*24.)*near+.5*(1.-near);
+ c*=(.86+.28*big)*(.9+.2*mid)*mix(vec3(1),s1.rgb*2.,.2)*(.88+.24*grit)*(1.+.035*sin(q.y*9.+fb(q*.5)*7.)*near);hgt=s1.a;n=normalize(n+tn(q*.9,1.,.5)*near);}
 else if(m==33){ /* clipped hedge: dense small leaves, with darker hollows */
  vec3 an=abs(normalize(vN));vec2 q=an.y>.6?vW.xz:vec2(an.x>an.z?vW.z:vW.x,vW.y);
  tx=texture(uTex,vec3(q*1.6,16.));c*=tx.rgb*2.3*(.72+.56*ns(q*5.5))*(an.y>.6?vec3(.46,.54,.46):vec3(1));hgt=tx.a;ao=.5+.5*smoothstep(.15,.6,tx.a);

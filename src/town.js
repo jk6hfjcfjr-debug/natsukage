@@ -35,7 +35,7 @@ function farmRoads(E){
 }
 /* ---------- facilities: pads first, buildings after the ground is baked ---------- */
 const FAC={post:[-6,-6.6,0,6.5,5.8],motors:[62,19,PI,9,9],gas:[124,17,PI,9,8.5],grocery:[24,-5.8,0,5.6,4.8],
- school:[172,-104,0,27,21],hall:[-66,-88,0,7,6],park:[-44,19,PI,8,7]};
+ school:[160,-108,0,44,27],hall:[-66,-88,0,7,6],park:[-44,19,PI,8,7]};
 const farmhouses=[[-106,103,0],[62,103,0],[150,104,.1],[-34,133,PI],[76,163,0],[-108,170,.1],[150,163,PI],[20,206,0],[-52,61.5,PI]];
 function reserveTown(){
  reserve(PLAZA.x,PLAZA.z,0,PLAZA.hw,PLAZA.hd,0);
@@ -131,19 +131,7 @@ function buildFacilities(){
  function raise2(){}
  for(const[u,t,c]of[[-6,'kei',0x3a5a48],[-3.4,'sedan',0xe8eae6],[5.2,'wagon',0x8a2a2a]]){const[x,z,a]=FAC.motors,X=x+u*cos(a)+5.6*sin(a),Z=z-u*sin(a)+5.6*cos(a);car(X,Z,a,t,c);const g=geoAt(X,Z);g.tube([X-1.1,0,Z-2.2],[X-1.1,.9,Z-2.2],.03,.03,0x555555,4);board(g,X-1.1,1.05,Z-2.2,.8,.45,TSG.price,PI)}
  at('gas',gasStation);
- at('school',g=>{asphalt(g,-26,-6,26,20,0xa89878);
-  const B=(u,v,w,d,h,col)=>{solid(g,u,0,v,w,h,d,col,10);g.box(u,h,v,w+.4,.3,d+.4,0x9a968c,3)};B(-2,-13,40,8,9.6,0xe4e0d2);B(22,-12,8,11,6,0xd8d4c6);
-  for(let f=0;f<3;f++){g.box(-2,3.05+f*3.1,-8.9,40.2,.16,.3,0xc8c4b6,3);for(let u=-20;u<=16;u+=3)if(!(f==0&&abs(u+2)<2.2))win(g,u,1+f*3.1,-8.96,2.2,1.6)}
-  closedDoor(g,-3.1,0,-8.9,1.7,2.4);closedDoor(g,-1.2,0,-8.9,1.7,2.4);g.box(-2,2.6,-8.2,5.4,.16,1.8,0x9a968c,3);
-  g.box(-2,9.9,-9.2,3,2,.5,0xe4e0d2,10);g.tube([-2,10.9,-8.93],[-2,10.9,-8.9],.75,.75,0xf4f4ec,15,20);g.box(-2,10.9,-8.87,.05,.55,.02,0x111111);g.box(-1.8,10.88,-8.87,.45,.05,.02,0x111111);
-  /* horizontal bars, goal, flag pole */
-  [1,1.3,1.6].forEach((h,i)=>{for(const k of[0,1.4])g.tube([-22+i*1.5+k,0,6],[-22+i*1.5+k,h,6],.04,.04,0x3a7a9a,15);g.tube([-22+i*1.5,h,6],[-20.6+i*1.5,h,6],.03,.03,0x9aa0a4,4)});
-  for(const k of[-2.4,2.4])g.tube([22+k*0,0,4+k],[22,2.1,4+k],.06,.06,0xf0f0ea,15);g.tube([22,2.1,1.6],[22,2.1,6.4],.06,.06,0xf0f0ea,15);
-  g.tube([14,0,-5],[14,8,-5],.07,.04,0xd8dcde,4);g.quad([14,7.9,-5],[15.6,7.9,-5],[15.6,6.9,-5],[14,6.9,-5],hex(0xf4f4f0),14);
-  fenceRun(g,0,-26.8,20.4,-4,20.4);fenceRun(g,0,4,20.4,26.8,20.4);fenceRun(g,2,-26.8,-18,-26.8,20.4);fenceRun(g,2,26.8,-18,26.8,20.4);
-  for(const u of[-4,4]){g.box(u,-.2,20.4,.6,2,.6,0x9a968a,3)}board(g,-4,1.3,20.73,.34,1,TSG.school,0,false);
-  for(const u of[-18,-12,-6,8,14,20])leafTree(g,u,18.6,1.5,0x4a7a30);
-  act(-4,1.2,21,'校門の掲示',()=>panel('夏影町立 夏影小学校','夏休み中の水泳教室は\n八月十日まで。\n\nラジオ体操は毎朝六時半、校庭にて。'))});
+ at('school',school);
  at('hall',g=>{block(g,11,3.3,7,0xd6cdb6,0x6a5a4c);for(const u of[-3.6,-1.2,3.6])win(g,u,.7,3.54,2,1.5);closedDoor(g,1.2,0,3.56,1.8,2.2);board(g,1.2,2.65,3.6,2.6,.45,TSG.hall,0,false)});
  at('park',g=>{asphalt(g,-7.8,-6.8,7.8,6.8,0x8d8a80);for(let u=-7;u<=7;u+=2.8)g.box(u,.035,-3.8,.08,.01,4,0xe8e6de,3);board(g,6.6,1.5,6.7,1.4,.8,TSG.parking,0,false);g.tube([6.6,0,6.7],[6.6,1.2,6.7],.04,.04,0x555555,4)});
  {const[x,z,a]=FAC.park;for(const[u,t]of[[-5.6,'kei'],[-2.8,'wagon'],[2.8,'sedan']]){car(x+u*cos(a)-3.8*sin(a),z-u*sin(a)-3.8*cos(a),a,t)}}
@@ -151,7 +139,7 @@ function buildFacilities(){
 /* ---------- street furniture ---------- */
 let TSG;
 function townSigns(){TSG={post:sign(['〒 夏影郵便局'],380,46,'#d2552c','#fff',30),nats:sign(['お酒・食品　なつや'],400,40,'#2f5c46','#f4f0dc',28),motor:sign(['なつかげモータース'],500,50,'#f2f1ea','#1f3f80',40),price:sign(['軽 38万円'],120,66,'#fff','#c01820',24),
- gas:sign(['夏影給油所'],300,34,'#f0f0ea','#146a38',26),gsign:sign(['給油','灯油'],130,100,'#1f8a4a','#fff',36),school:sign(['夏影小学校'],44,130,'#3a342a','#e8dcc0',22,true),hall:sign(['夏影町公民館'],260,44,'#e9dfc4','#2a221a',28),parking:sign(['月極駐車場','空あります'],180,100,'#f4f2ea','#1a3a7a',26),
+ gas:sign(['夏影給油所'],300,34,'#f0f0ea','#146a38',26),gsign:sign(['給油','灯油'],130,100,'#1f8a4a','#fff',36),school:sign(['夏影小学校'],44,130,'#3a342a','#e8dcc0',22,true),schoolH:sign(['夏影町立 夏影小学校'],420,56,'#f1ecdb','#3a2a1a',32),gym:sign(['体育館'],160,40,'#e4ded0','#3a342a',28),usagi:sign(['うさぎ小屋'],160,40,'#f2e8c8','#5a3a1a',26),hall:sign(['夏影町公民館'],260,44,'#e9dfc4','#2a221a',28),parking:sign(['月極駐車場','空あります'],180,100,'#f4f2ea','#1a3a7a',26),
  stop:sign(['止まれ'],110,44,'#c8201c','#fff',30),lim:sign(['30'],64,64,'#f4f4ee','#1a3a9a',38),bus:sign(['夏影','バス停'],90,90,'#f2e8c8','#8a2a1a',26),tel:sign(['電話 TELEPHONE'],220,30,'#e8e8e0','#1a6a3a',18),
  ad1:sign(['塩・たばこ'],70,180,'#2a5a8a','#f4f0e0',30,true),ad2:sign(['蚊取り線香'],60,180,'#d8b040','#8a1a10',28,true),
  shops:['かとう酒店','理容なつかげ','らーめん一番','よしだ豆腐店','丸山電器','こばやし米店','みなみ商店','中村自転車','そば処 やまと','南町書店'].map(n=>sign([n],300,54,'#ece4d0','#2c241a',34))}}

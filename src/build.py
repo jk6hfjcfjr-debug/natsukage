@@ -3,7 +3,7 @@ from pathlib import Path
 src = Path(__file__).resolve().parent
 read = lambda f: (src / f).read_text(encoding='utf-8')
 head = read('a.html').split('<script src="SRC"></script>')[0]
-js = ''.join(read(f) for f in ['engine.js', 'tex.js', 'world.js', 'cars.js','town.js', 'shops.js','interiors.js','soil.js', 'plaza.js', 'vehicles.js','sound.js','game.js'])
+js = ''.join(read(f) for f in ['engine.js', 'tex.js', 'world.js', 'cars.js','town.js', 'shops.js','school.js','interiors.js','soil.js', 'plaza.js', 'vehicles.js','sound.js','game.js'])
 page = ('<!doctype html>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         + head +
