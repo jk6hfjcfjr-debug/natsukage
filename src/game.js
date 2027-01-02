@@ -220,6 +220,7 @@ function initGL(){
  const hm=new THREE.DataTexture(heightData,256,256,THREE.RedFormat,THREE.FloatType);hm.internalFormat='R16F';hm.magFilter=hm.minFilter=THREE.LinearFilter;hm.needsUpdate=true;
  for(const k of'uSun uSunCol uZen uHor uCam uT uFog uCloud uNight uWind uRain uWet uClip uDepthOnly uRainbow uLamp uLight uInv uRes uAt'.split(' '))U[k]={value:0};
  U.uLight.value=new THREE.Matrix4();U.uInv.value=new Float32Array(16);U.uRes.value=[1,1];U.uAt.value=[0,0,0];
+ const bt=new THREE.DataTexture(BARE.a,BARE.n,BARE.n,THREE.RedFormat);bt.magFilter=bt.minFilter=THREE.LinearFilter;bt.needsUpdate=true;U.uBare={value:bt};
  U.uAtlas={value:atlas};U.uTex={value:arr};U.uHeight={value:hm};U.uShadow={value:null};U.uRef={value:null};
  const three=(n)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));return g};
  const still=o=>{o.frustumCulled=false;o.matrixAutoUpdate=o.matrixWorldAutoUpdate=false;return o};
@@ -362,6 +363,6 @@ async function boot(){try{await loadModels();buildWorld();train.build();buildTru
   const go=$('go');go.disabled=false;go.textContent='町を歩く';go.onclick=()=>{started=true;$('title').hidden=true;$('hud').hidden=false;audio.start();snd.load();toast('左で歩く ・ 右で見まわす ・ タップで触れる');player.cam=[player.x,player.y+1.6,player.z]};
   $('off').onclick=dismount;
   $('mb').onclick=()=>{$('menu').hidden=!$('menu').hidden;$('panel').hidden=true};
-  window.__g={vehicles,mount,dismount,callVehicle,pedal,snd,audio,interiors,sets,doors_:doors,terrain,statics,vegPlots,parked,wallBits,atlasUsed:()=>ay+arow,details,PARK,BR,paddies,roads,lots,walls,roadAt,ground,player,train,TRAIL,STATIONS,railZ,riverX,doors,train_acts:()=>trainActs(),set:(o)=>{if(o.hour!=null)hour=o.hour;if(o.w){wsel=o.w;autoW=false;[W.cloud,W.fog,W.rain,W.wet,W.wind]=WT[o.w]}},go:()=>go.onclick(),stat:()=>({statics:statics.length,lots:lots.length,roads:roads.length,sets:sets.length,paddies:paddies.length,err:renderer.getContext().getError(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,models:placed.length}),acts,update};
+  window.__g={bareAt,vehicles,mount,dismount,callVehicle,pedal,snd,audio,interiors,sets,doors_:doors,terrain,statics,vegPlots,parked,wallBits,atlasUsed:()=>ay+arow,details,PARK,BR,paddies,roads,lots,walls,roadAt,ground,player,train,TRAIL,STATIONS,railZ,riverX,doors,train_acts:()=>trainActs(),set:(o)=>{if(o.hour!=null)hour=o.hour;if(o.w){wsel=o.w;autoW=false;[W.cloud,W.fog,W.rain,W.wet,W.wind]=WT[o.w]}},go:()=>go.onclick(),stat:()=>({statics:statics.length,lots:lots.length,roads:roads.length,sets:sets.length,paddies:paddies.length,err:renderer.getContext().getError(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,models:placed.length}),acts,update};
   requestAnimationFrame(loop)}catch(e){console.error(e);$('go').textContent='読み込みに失敗しました: '+e.message}}
 (document.fonts?Promise.race([document.fonts.load('bold 40px "Shippori Mincho"'),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).catch(()=>{}).then(()=>setTimeout(boot,30));

@@ -508,7 +508,7 @@ function buildWorld(){
   const rail=(a,b,c,d)=>{g.tube([a,y+1.25,b],[c,y+1.25,d],.07,.07,0x6b4429,1);const n=Math.round(hypot(c-a,d-b)/1.5);for(let i=0;i<=n;i++)g.tube([lerp(a,c,i/n),y-1,lerp(b,d,i/n)],[lerp(a,c,i/n),y+1.25,lerp(b,d,i/n)],.05,.05,0x6b4429,1);wall(a-.05,b-.05,c+.05,d+.05,y,y+1.3)};
   rail(x-5.5,z+12,x+3.5,z+12);rail(x-5.5,z+6,x-5.5,z+12);rail(x+3.5,z+6,x+3.5,z+12);bench(x-1,y+.25,z+8,-.62);
   for(const s of[-.6,.6])g.tube([x+6+s,y-.3,z+4],[x+6+s,y+1.4,z+4],.06,.06,0x5a3a22,1);board(g,x+6,y+1.5,z+4,1.8,.65,SG.peak,-.5);act(x+6,y+1.5,z+4,'山頂の標柱',()=>panel('星見山 山頂','夏影町がいちばん遠くまで見える場所。\n南西に田んぼと線路、西に渓谷の水。\n夕暮れの景色は格別です。'))}
- buildNature();buildTerrain();
+ buildBare();buildNature();buildTerrain();
 }
 const STATIONS=[{x:-330,name:'杉沢',memo:'杉の香りがする、山すその小さな駅。'},{x:5,name:'夏影',memo:'夏影町の玄関口。無人駅。\n切符は車内で精算します。'},{x:335,name:'星見',memo:'星見山の南にある駅。夜は星がよく見える。'}];
 
@@ -567,10 +567,12 @@ function buildNature(){
  for(let i=0;i<520;i++){const x=rr(-195,235),z=rr(-175,270);if(roadAt(x,z)[0]<2.5||inPaddy(x,z,2.5)||inLot(x,z,3)||abs(z-railZ(x))<11||riverD(x,z)<11||abs(x+40)<7&&z<-84||open(x,z))continue;const k=rnd();if(k<.4)tree(k<.25?'broad':'oak',x,z,rr(.55,1),rr(.85,1.15));else put('shrub',[x,ground(x,z)-.05,z,rnd()*6,rr(.6,1.3),rr(.8,1.15)])}
  /* garden trees, hedges and thickets that fill the gaps between hillside houses */
  for(let i=0;i<2600;i++){const x=rr(-160,232),z=rr(-190,-6);if(roadAt(x,z)[0]<1.3||inLot(x,z,.9)||inPaddy(x,z,1.2)||abs(x+40)<8&&z<-84||open(x,z)||vegPlots.some(v=>hypot(v[0]-x,v[1]-z)<4.5))continue;const k=rnd(),q=noise(x*.05,z*.05+9);
-  if(k<.1&&q>.45&&!inLot(x,z,3.2)&&roadAt(x,z)[0]>3)tree(q>.72?'bamboo':rnd()<.5?'broad':'oak',x,z,rr(.45,.85),rr(.75,1.1));else if(q>.4)put('shrub',[x,ground(x,z)-.1,z,rnd()*6,rr(.7,1.8),rr(.65,1.1)])}
+  if(k<.1&&q>.45&&!inLot(x,z,3.2)&&roadAt(x,z)[0]>3)tree(q>.72?'bamboo':rnd()<.5?'broad':'oak',x,z,rr(.45,.85),rr(.75,1.1));else if(q>.4&&bareAt(x,z)<.3)put('shrub',[x,ground(x,z)-.1,z,rnd()*6,rr(.7,1.8),rr(.65,1.1)])}
  /* ground cover, density varies from place to place */
- const cover=(x,z)=>{const h=ground(x,z);if(inPaddy(x,z,.45)||abs(z-railZ(x))<2.2||riverD(x,z)<9.5||inLot(x,z,.1))return;const rd=roadAt(x,z)[0];if(rd<.15)return;const edge=rd<1.6;
-  if(!edge&&noise(x*.09,z*.09)<.42)return;const k=rnd();
+ const cover=(x,z)=>{const h=ground(x,z);if(inPaddy(x,z,.45)||abs(z-railZ(x))<2.2||riverD(x,z)<9.5||inLot(x,z,.1))return;const rd=roadAt(x,z)[0];if(rd<.15)return;const edge=rd<1.6,b=bareAt(x,z);
+  /* weeded ground: only the odd tuft survives at the fringes */
+  if(b>.04&&(b>.35||rnd()<.8))return;
+  if(!edge&&noise(x*.09,z*.09)<.5||edge&&rnd()<.45)return;const k=rnd();
   if(k<.012&&noise(x*.03+9,z*.03)>.55)put('susuki',[x,h-.05,z,rnd()*6,rr(.6,1.2),rr(.85,1.15)]);
   else put('grass',[x,h-.02,z,rnd()*6.28,rr(.55,1.35)*(edge?1.1:1),rr(.75,1.2)]);
   const f=noise(x*.06+20,z*.06);if(f>.7&&rnd()<(edge?.3:.1))put(f>.82?'fr':noise(x*.02,z*.02+5)>.55?'fy':f>.76?'fp':'fw',[x,h,z,rnd()*6,rr(.7,1.2),1])};
@@ -585,7 +587,7 @@ function buildNature(){
  for(const[x,y,z]of ridgeTufts)put('grass',[x,y-.04,z,rnd()*6,rr(.45,.8),rr(.9,1.2)]);
  /* weeds rooted in and above the stone walls */
  for(const[bx,by,bz,tx,ty,tz]of wallBits){if(rnd()<.55)put('grass',[bx+rr(-.6,.6),by-.15,bz+rr(-.6,.6),rnd()*6,rr(.9,1.6),rr(.8,1.1)]);if(rnd()<.4)put('grass',[tx+rr(-.6,.6),ty,tz+rr(-.6,.6),rnd()*6,rr(.8,1.4),rr(.85,1.15)]);if(rnd()<.14)put('fern',[bx,lerp(by,ty,rr(.3,.7)),bz,rnd()*6,rr(.5,.9),rr(.7,1)]);if(rnd()<.06)put('shrub',[tx,ty-.2,tz,rnd()*6,rr(.6,1.1),rr(.8,1.1)])}
- for(const st of STATIONS)for(let i=0;i<750;i++){const x=st.x+rr(-24,30),R=railZ(st.x),z=R+2.3+rnd()*rnd()*7,y=ground(x,z),k=rnd();put(k<.16?'fy':k<.2?'susuki':'grass',[x,y-.02,z,rnd()*6,rr(.8,1.5),rr(.85,1.2)])}
+ for(const st of STATIONS)for(let i=0;i<420;i++){const x=st.x+rr(-24,30),R=railZ(st.x),z=R+2.3+rnd()*rnd()*7,y=ground(x,z),k=rnd();if(bareAt(x,z)>.3)continue;put(k<.16?'fy':k<.2?'susuki':'grass',[x,y-.02,z,rnd()*6,rr(.8,1.5),rr(.85,1.2)])}
  const supers=new Map(),crown=(c,h,r,y)=>{const g=new Geo();g.blob(0,y,0,r,h,r,c,30,.28,4);return g.mesh()},farP=[crown(0x2f5030,5.4,2.4,5.4),crown(0x4a6a2e,3.4,3.2,4.4)];
  for(const c of cells.values()){const t=c.type,p=P[t];let sup=null;
   if(t=='rice')for(let i=c.list.length-1;i>0;i--){const j=floor(rnd()*(i+1)),q=c.list[i];c.list[i]=c.list[j];c.list[j]=q}

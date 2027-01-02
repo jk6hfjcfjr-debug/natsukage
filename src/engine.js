@@ -81,7 +81,7 @@ vec3 tone(vec3 c){c=(c*(2.3*c+.04))/(c*(2.15*c+.6)+.12);return pow(clamp(c,0.,1.
 vec3 fogged(vec3 c,vec3 w){vec3 v=w-uCam;float d=length(v);vec3 dir=v/d;float h=exp(-max(w.y,0.)*.022);float f=1.-exp(-d*uFog*(.35+.6*h*(.6+.8*ns(w.xz*.006+uT*.01))));
 return mix(c,skyBase(normalize(vec3(dir.x,max(dir.y,.02),dir.z))),clamp(f,0.,1.));}`;
 const FS=COMMON+`in vec3 vL,vW,vN,vC;in vec2 vU;flat in float vM;out vec4 o;
-uniform sampler2DShadow uShadow;uniform mat4 uLight;uniform sampler2D uAtlas,uHeight;uniform mediump sampler2DArray uTex;uniform float uWet,uClip,uDepthOnly;uniform vec4 uLamp[4];
+uniform sampler2DShadow uShadow;uniform mat4 uLight;uniform sampler2D uAtlas,uHeight,uBare;uniform mediump sampler2DArray uTex;uniform float uWet,uClip,uDepthOnly;uniform vec4 uLamp[4];
 vec3 tn(vec2 uv,float l,float k){const float e=1./256.;float h=texture(uTex,vec3(uv,l)).a;return vec3(h-texture(uTex,vec3(uv+vec2(e,0),l)).a,0.,h-texture(uTex,vec3(uv+vec2(0,e),l)).a)*k;}
 float shadow(vec3 n){vec4 q=uLight*vec4(vW+n*.1,1.);vec3 p=q.xyz/q.w*.5+.5;if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||p.z>1.)return 1.;
 float s=0.;float a=h21(gl_FragCoord.xy)*6.28;mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a));
@@ -114,6 +114,17 @@ else if(m==5){
  vec4 dt=texture(uTex,vec3(vW.xz*.4,1.));dw=smoothstep(.35,.65,dw+(dt.a-g1.a)*.35);
  c=mix(c,mix(vec3(.3,.23,.14),vec3(.17,.12,.07),forest)*dt.rgb*2.,dw);
  hgt=mix(g1.a,dt.a,dw);ao=.82+.18*hgt;n=normalize(n+mix(tn(vW.xz*.36,2.,.6),tn(vW.xz*.4,1.,1.3),dw)*near);
+ /* trodden, weeded earth around homes and parking: grit, small stones, damp and dusty patches */
+ float bare=texture(uBare,(vW.xz-vec2(-256.,-288.))/576.).r*(1.-forest);
+ if(bare>.01){vec2 q=vW.xz;vec4 s1=texture(uTex,vec3(q*.47,1.)),s2=texture(uTex,vec3(mat2(.8,.6,-.6,.8)*q*1.37,1.));
+  float big=fb(q*.23+5.),mid=fb(q*1.1),grit=ns(q*19.)*near+.5*(1.-near);
+  vec3 soil=mix(vec3(.235,.175,.112),vec3(.39,.31,.21),smoothstep(.3,.72,big));
+  soil*=(.72+.56*mid)*mix(vec3(1),s1.rgb*2.,.42)*(.84+.32*grit);
+  soil*=1.-.3*smoothstep(.58,.76,fb(q*.41+31.));                      /* damp */
+  soil=mix(soil,vec3(.44,.38,.29)*(.8+.4*ns(q*7.)),smoothstep(.72,.95,s2.a)*.5*near); /* pebbles */
+  soil=mix(soil,vec3(.2,.19,.07),smoothstep(.6,.78,fb(q*2.3+17.))*(1.-smoothstep(.55,.95,bare))*.8); /* moss and seedlings at the fringe */
+  float m1=smoothstep(.12,.7,bare+(mid-.5)*.5);
+  c=mix(c,soil,m1);hgt=mix(hgt,s1.a*.5+s2.a*.5,m1);ao=mix(ao,.86+.14*s1.a,m1);n=normalize(n+(tn(q*.47,1.,1.5)+tn(mat2(.8,.6,-.6,.8)*q*1.37,1.,.8))*near*m1);bump=mix(bump,.02,m1);}
  float rk=smoothstep(.72,.52,n.y+(fb(vW.xz*.13)-.5)*.25);
  if(rk>0.){vec4 r1=texture(uTex,vec3((an.x>an.z?vW.zy:vW.xy)*.09,6.));c=mix(c,mix(vec3(.19,.16,.11),vec3(.09,.15,.05),smoothstep(.35,.65,fb(vW.xz*.4)))*r1.rgb*2.,rk);hgt=mix(hgt,r1.a,rk);bump=.1*rk;}}
 else if(m==29){ /* dry stone wall: uv = metres along, height */

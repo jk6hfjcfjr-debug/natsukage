@@ -119,7 +119,7 @@ vec3 tone(vec3 c){c=(c*(2.3*c+.04))/(c*(2.15*c+.6)+.12);return pow(clamp(c,0.,1.
 vec3 fogged(vec3 c,vec3 w){vec3 v=w-uCam;float d=length(v);vec3 dir=v/d;float h=exp(-max(w.y,0.)*.022);float f=1.-exp(-d*uFog*(.35+.6*h*(.6+.8*ns(w.xz*.006+uT*.01))));
 return mix(c,skyBase(normalize(vec3(dir.x,max(dir.y,.02),dir.z))),clamp(f,0.,1.));}`;
 const FS=COMMON+`in vec3 vL,vW,vN,vC;in vec2 vU;flat in float vM;out vec4 o;
-uniform sampler2DShadow uShadow;uniform mat4 uLight;uniform sampler2D uAtlas,uHeight;uniform mediump sampler2DArray uTex;uniform float uWet,uClip,uDepthOnly;uniform vec4 uLamp[4];
+uniform sampler2DShadow uShadow;uniform mat4 uLight;uniform sampler2D uAtlas,uHeight,uBare;uniform mediump sampler2DArray uTex;uniform float uWet,uClip,uDepthOnly;uniform vec4 uLamp[4];
 vec3 tn(vec2 uv,float l,float k){const float e=1./256.;float h=texture(uTex,vec3(uv,l)).a;return vec3(h-texture(uTex,vec3(uv+vec2(e,0),l)).a,0.,h-texture(uTex,vec3(uv+vec2(0,e),l)).a)*k;}
 float shadow(vec3 n){vec4 q=uLight*vec4(vW+n*.1,1.);vec3 p=q.xyz/q.w*.5+.5;if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||p.z>1.)return 1.;
 float s=0.;float a=h21(gl_FragCoord.xy)*6.28;mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a));
@@ -152,6 +152,17 @@ else if(m==5){
  vec4 dt=texture(uTex,vec3(vW.xz*.4,1.));dw=smoothstep(.35,.65,dw+(dt.a-g1.a)*.35);
  c=mix(c,mix(vec3(.3,.23,.14),vec3(.17,.12,.07),forest)*dt.rgb*2.,dw);
  hgt=mix(g1.a,dt.a,dw);ao=.82+.18*hgt;n=normalize(n+mix(tn(vW.xz*.36,2.,.6),tn(vW.xz*.4,1.,1.3),dw)*near);
+ /* trodden, weeded earth around homes and parking: grit, small stones, damp and dusty patches */
+ float bare=texture(uBare,(vW.xz-vec2(-256.,-288.))/576.).r*(1.-forest);
+ if(bare>.01){vec2 q=vW.xz;vec4 s1=texture(uTex,vec3(q*.47,1.)),s2=texture(uTex,vec3(mat2(.8,.6,-.6,.8)*q*1.37,1.));
+  float big=fb(q*.23+5.),mid=fb(q*1.1),grit=ns(q*19.)*near+.5*(1.-near);
+  vec3 soil=mix(vec3(.235,.175,.112),vec3(.39,.31,.21),smoothstep(.3,.72,big));
+  soil*=(.72+.56*mid)*mix(vec3(1),s1.rgb*2.,.42)*(.84+.32*grit);
+  soil*=1.-.3*smoothstep(.58,.76,fb(q*.41+31.));                      /* damp */
+  soil=mix(soil,vec3(.44,.38,.29)*(.8+.4*ns(q*7.)),smoothstep(.72,.95,s2.a)*.5*near); /* pebbles */
+  soil=mix(soil,vec3(.2,.19,.07),smoothstep(.6,.78,fb(q*2.3+17.))*(1.-smoothstep(.55,.95,bare))*.8); /* moss and seedlings at the fringe */
+  float m1=smoothstep(.12,.7,bare+(mid-.5)*.5);
+  c=mix(c,soil,m1);hgt=mix(hgt,s1.a*.5+s2.a*.5,m1);ao=mix(ao,.86+.14*s1.a,m1);n=normalize(n+(tn(q*.47,1.,1.5)+tn(mat2(.8,.6,-.6,.8)*q*1.37,1.,.8))*near*m1);bump=mix(bump,.02,m1);}
  float rk=smoothstep(.72,.52,n.y+(fb(vW.xz*.13)-.5)*.25);
  if(rk>0.){vec4 r1=texture(uTex,vec3((an.x>an.z?vW.zy:vW.xy)*.09,6.));c=mix(c,mix(vec3(.19,.16,.11),vec3(.09,.15,.05),smoothstep(.35,.65,fb(vW.xz*.4)))*r1.rgb*2.,rk);hgt=mix(hgt,r1.a,rk);bump=.1*rk;}}
 else if(m==29){ /* dry stone wall: uv = metres along, height */
@@ -813,7 +824,7 @@ function buildWorld(){
   const rail=(a,b,c,d)=>{g.tube([a,y+1.25,b],[c,y+1.25,d],.07,.07,0x6b4429,1);const n=Math.round(hypot(c-a,d-b)/1.5);for(let i=0;i<=n;i++)g.tube([lerp(a,c,i/n),y-1,lerp(b,d,i/n)],[lerp(a,c,i/n),y+1.25,lerp(b,d,i/n)],.05,.05,0x6b4429,1);wall(a-.05,b-.05,c+.05,d+.05,y,y+1.3)};
   rail(x-5.5,z+12,x+3.5,z+12);rail(x-5.5,z+6,x-5.5,z+12);rail(x+3.5,z+6,x+3.5,z+12);bench(x-1,y+.25,z+8,-.62);
   for(const s of[-.6,.6])g.tube([x+6+s,y-.3,z+4],[x+6+s,y+1.4,z+4],.06,.06,0x5a3a22,1);board(g,x+6,y+1.5,z+4,1.8,.65,SG.peak,-.5);act(x+6,y+1.5,z+4,'山頂の標柱',()=>panel('星見山 山頂','夏影町がいちばん遠くまで見える場所。\n南西に田んぼと線路、西に渓谷の水。\n夕暮れの景色は格別です。'))}
- buildNature();buildTerrain();
+ buildBare();buildNature();buildTerrain();
 }
 const STATIONS=[{x:-330,name:'杉沢',memo:'杉の香りがする、山すその小さな駅。'},{x:5,name:'夏影',memo:'夏影町の玄関口。無人駅。\n切符は車内で精算します。'},{x:335,name:'星見',memo:'星見山の南にある駅。夜は星がよく見える。'}];
 
@@ -872,10 +883,12 @@ function buildNature(){
  for(let i=0;i<520;i++){const x=rr(-195,235),z=rr(-175,270);if(roadAt(x,z)[0]<2.5||inPaddy(x,z,2.5)||inLot(x,z,3)||abs(z-railZ(x))<11||riverD(x,z)<11||abs(x+40)<7&&z<-84||open(x,z))continue;const k=rnd();if(k<.4)tree(k<.25?'broad':'oak',x,z,rr(.55,1),rr(.85,1.15));else put('shrub',[x,ground(x,z)-.05,z,rnd()*6,rr(.6,1.3),rr(.8,1.15)])}
  /* garden trees, hedges and thickets that fill the gaps between hillside houses */
  for(let i=0;i<2600;i++){const x=rr(-160,232),z=rr(-190,-6);if(roadAt(x,z)[0]<1.3||inLot(x,z,.9)||inPaddy(x,z,1.2)||abs(x+40)<8&&z<-84||open(x,z)||vegPlots.some(v=>hypot(v[0]-x,v[1]-z)<4.5))continue;const k=rnd(),q=noise(x*.05,z*.05+9);
-  if(k<.1&&q>.45&&!inLot(x,z,3.2)&&roadAt(x,z)[0]>3)tree(q>.72?'bamboo':rnd()<.5?'broad':'oak',x,z,rr(.45,.85),rr(.75,1.1));else if(q>.4)put('shrub',[x,ground(x,z)-.1,z,rnd()*6,rr(.7,1.8),rr(.65,1.1)])}
+  if(k<.1&&q>.45&&!inLot(x,z,3.2)&&roadAt(x,z)[0]>3)tree(q>.72?'bamboo':rnd()<.5?'broad':'oak',x,z,rr(.45,.85),rr(.75,1.1));else if(q>.4&&bareAt(x,z)<.3)put('shrub',[x,ground(x,z)-.1,z,rnd()*6,rr(.7,1.8),rr(.65,1.1)])}
  /* ground cover, density varies from place to place */
- const cover=(x,z)=>{const h=ground(x,z);if(inPaddy(x,z,.45)||abs(z-railZ(x))<2.2||riverD(x,z)<9.5||inLot(x,z,.1))return;const rd=roadAt(x,z)[0];if(rd<.15)return;const edge=rd<1.6;
-  if(!edge&&noise(x*.09,z*.09)<.42)return;const k=rnd();
+ const cover=(x,z)=>{const h=ground(x,z);if(inPaddy(x,z,.45)||abs(z-railZ(x))<2.2||riverD(x,z)<9.5||inLot(x,z,.1))return;const rd=roadAt(x,z)[0];if(rd<.15)return;const edge=rd<1.6,b=bareAt(x,z);
+  /* weeded ground: only the odd tuft survives at the fringes */
+  if(b>.04&&(b>.35||rnd()<.8))return;
+  if(!edge&&noise(x*.09,z*.09)<.5||edge&&rnd()<.45)return;const k=rnd();
   if(k<.012&&noise(x*.03+9,z*.03)>.55)put('susuki',[x,h-.05,z,rnd()*6,rr(.6,1.2),rr(.85,1.15)]);
   else put('grass',[x,h-.02,z,rnd()*6.28,rr(.55,1.35)*(edge?1.1:1),rr(.75,1.2)]);
   const f=noise(x*.06+20,z*.06);if(f>.7&&rnd()<(edge?.3:.1))put(f>.82?'fr':noise(x*.02,z*.02+5)>.55?'fy':f>.76?'fp':'fw',[x,h,z,rnd()*6,rr(.7,1.2),1])};
@@ -890,7 +903,7 @@ function buildNature(){
  for(const[x,y,z]of ridgeTufts)put('grass',[x,y-.04,z,rnd()*6,rr(.45,.8),rr(.9,1.2)]);
  /* weeds rooted in and above the stone walls */
  for(const[bx,by,bz,tx,ty,tz]of wallBits){if(rnd()<.55)put('grass',[bx+rr(-.6,.6),by-.15,bz+rr(-.6,.6),rnd()*6,rr(.9,1.6),rr(.8,1.1)]);if(rnd()<.4)put('grass',[tx+rr(-.6,.6),ty,tz+rr(-.6,.6),rnd()*6,rr(.8,1.4),rr(.85,1.15)]);if(rnd()<.14)put('fern',[bx,lerp(by,ty,rr(.3,.7)),bz,rnd()*6,rr(.5,.9),rr(.7,1)]);if(rnd()<.06)put('shrub',[tx,ty-.2,tz,rnd()*6,rr(.6,1.1),rr(.8,1.1)])}
- for(const st of STATIONS)for(let i=0;i<750;i++){const x=st.x+rr(-24,30),R=railZ(st.x),z=R+2.3+rnd()*rnd()*7,y=ground(x,z),k=rnd();put(k<.16?'fy':k<.2?'susuki':'grass',[x,y-.02,z,rnd()*6,rr(.8,1.5),rr(.85,1.2)])}
+ for(const st of STATIONS)for(let i=0;i<420;i++){const x=st.x+rr(-24,30),R=railZ(st.x),z=R+2.3+rnd()*rnd()*7,y=ground(x,z),k=rnd();if(bareAt(x,z)>.3)continue;put(k<.16?'fy':k<.2?'susuki':'grass',[x,y-.02,z,rnd()*6,rr(.8,1.5),rr(.85,1.2)])}
  const supers=new Map(),crown=(c,h,r,y)=>{const g=new Geo();g.blob(0,y,0,r,h,r,c,30,.28,4);return g.mesh()},farP=[crown(0x2f5030,5.4,2.4,5.4),crown(0x4a6a2e,3.4,3.2,4.4)];
  for(const c of cells.values()){const t=c.type,p=P[t];let sup=null;
   if(t=='rice')for(let i=c.list.length-1;i>0;i--){const j=floor(rnd()*(i+1)),q=c.list[i];c.list[i]=c.list[j];c.list[j]=q}
@@ -1522,6 +1535,21 @@ function fitGrocer(I,{x1,zb,zf,y}){inSigns();
  counter(I,x1-1.1,y,.6,.65,1.4);register(I,x1-1.1,y+.95,.4);for(let i=0;i<3;i++){const z=.75+i*.2;jars(I)(x1-1.1,y+.95,z,i)}
  I.box(x1-.7,y,zf-1.2,.9,.8,.6,0xf2f6f8,15);I.box(x1-.7,y+.8,zf-1.2,.8,.015,.5,0x8ac8e0,7);board(I,x1-.7,y+.4,zf-.89,.4,.42,SHOPART.ice,0,false);wall(x1-1.15,zf-1.5,x1-.25,zf-.9,y,y+.85);
  poster(I,INSIGN.beer,-x1+.16,y+1.7,zf-1,PI/2);poster(I,INSIGN.fes,x1-.16,y+1.7,zf-2,-PI/2);clock(I,.6,y+2.5,zb+.16)}
+/* ---------- where people live the ground is bare: weeded yards, gaps people walk through, places cars stand ---------- */
+const BARE={x0:-256,z0:-288,w:576,n:1152,a:null};
+const bareAt=(x,z)=>{const i=floor((x-BARE.x0)*BARE.n/BARE.w),j=floor((z-BARE.z0)*BARE.n/BARE.w);return BARE.a&&i>=0&&j>=0&&i<BARE.n&&j<BARE.n?BARE.a[j*BARE.n+i]/255:0};
+function buildBare(){const N=BARE.n,s=BARE.w/N,a=BARE.a=new Uint8Array(N*N);
+ /* paint everything with sd(x,z)<0, with a ragged soft edge; R bounds the shape */
+ const paint=(cx,cz,R,sd,k=1)=>{R+=1.6;for(let j=max(0,floor((cz-R-BARE.z0)/s));j<min(N,(cz+R-BARE.z0)/s);j++)for(let i=max(0,floor((cx-R-BARE.x0)/s));i<min(N,(cx+R-BARE.x0)/s);i++){const x=BARE.x0+(i+.5)*s,z=BARE.z0+(j+.5)*s,d=sd(x,z);if(d>1.4)continue;
+   const v=255*k*smooth(1,-.5,d+(noise(x*.8,z*.8)-.5)*1.6+(noise(x*2.7+5,z*2.7)-.5)*.7);if(v>a[j*N+i])a[j*N+i]=v}};
+ const box=(x,z,ang,hw,hd,k)=>{const c=cos(ang),sn=sin(ang);paint(x,z,hypot(hw,hd),(px,pz)=>{const dx=px-x,dz=pz-z,u=abs(dx*c-dz*sn)-hw,v=abs(dx*sn+dz*c)-hd;return hypot(max(u,0),max(v,0))+min(max(u,v),0)},k)};
+ const path=(ax,az,bx,bz,r,k)=>{const ex=bx-ax,ez=bz-az,l2=ex*ex+ez*ez||1;paint((ax+bx)/2,(az+bz)/2,hypot(ex,ez)/2+r,(x,z)=>{const t=clamp(((x-ax)*ex+(z-az)*ez)/l2,0,1);return hypot(x-ax-ex*t,z-az-ez*t)-r},k)};
+ for(const L of lots){box(L.x,L.z,L.a,L.hw+.5,L.hd+.7);box(L.x,L.z,L.a,L.w/2+1.3,L.d/2+1.3)}
+ /* the ways between neighbouring houses */
+ for(let i=0;i<lots.length;i++)for(let j=i+1;j<lots.length;j++){const p=lots[i],q=lots[j],d=hypot(p.x-q.x,p.z-q.z);if(d<(p.hw+q.hw)+7&&abs(p.y-q.y)<.6)path(p.x,p.z,q.x,q.z,2.6)}
+ for(const k in FAC){const[x,z,ang,hw,hd]=FAC[k];box(x,z,ang,hw+.8,hd+.8)}
+ for(const v of vehicles){const T=VEH[v.type];box(v.x,v.z,v.a,T.hw+1.1,T.hl+1.3)}
+ for(const p of[PARK,...parked])box(p[0],p[1],p[2]+PI/2,2,3.2)}
 /* ---------- the station square: rotary, bus stop, taxi rank (centre x=5, z=21; +v is toward the platform) ---------- */
 const PLAZA={x:5,z:21,hw:18,hd:11};
 function busModel(g,D,u,v){const CR=0xf0ead4,GN=0x2f7a58,GL=0x5c7884,L=8.2,W=2.3;
@@ -1924,6 +1952,7 @@ function initGL(){
  const hm=new THREE.DataTexture(heightData,256,256,THREE.RedFormat,THREE.FloatType);hm.internalFormat='R16F';hm.magFilter=hm.minFilter=THREE.LinearFilter;hm.needsUpdate=true;
  for(const k of'uSun uSunCol uZen uHor uCam uT uFog uCloud uNight uWind uRain uWet uClip uDepthOnly uRainbow uLamp uLight uInv uRes uAt'.split(' '))U[k]={value:0};
  U.uLight.value=new THREE.Matrix4();U.uInv.value=new Float32Array(16);U.uRes.value=[1,1];U.uAt.value=[0,0,0];
+ const bt=new THREE.DataTexture(BARE.a,BARE.n,BARE.n,THREE.RedFormat);bt.magFilter=bt.minFilter=THREE.LinearFilter;bt.needsUpdate=true;U.uBare={value:bt};
  U.uAtlas={value:atlas};U.uTex={value:arr};U.uHeight={value:hm};U.uShadow={value:null};U.uRef={value:null};
  const three=(n)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));return g};
  const still=o=>{o.frustumCulled=false;o.matrixAutoUpdate=o.matrixWorldAutoUpdate=false;return o};
@@ -2066,7 +2095,7 @@ async function boot(){try{await loadModels();buildWorld();train.build();buildTru
   const go=$('go');go.disabled=false;go.textContent='町を歩く';go.onclick=()=>{started=true;$('title').hidden=true;$('hud').hidden=false;audio.start();snd.load();toast('左で歩く ・ 右で見まわす ・ タップで触れる');player.cam=[player.x,player.y+1.6,player.z]};
   $('off').onclick=dismount;
   $('mb').onclick=()=>{$('menu').hidden=!$('menu').hidden;$('panel').hidden=true};
-  window.__g={vehicles,mount,dismount,callVehicle,pedal,snd,audio,interiors,sets,doors_:doors,terrain,statics,vegPlots,parked,wallBits,atlasUsed:()=>ay+arow,details,PARK,BR,paddies,roads,lots,walls,roadAt,ground,player,train,TRAIL,STATIONS,railZ,riverX,doors,train_acts:()=>trainActs(),set:(o)=>{if(o.hour!=null)hour=o.hour;if(o.w){wsel=o.w;autoW=false;[W.cloud,W.fog,W.rain,W.wet,W.wind]=WT[o.w]}},go:()=>go.onclick(),stat:()=>({statics:statics.length,lots:lots.length,roads:roads.length,sets:sets.length,paddies:paddies.length,err:renderer.getContext().getError(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,models:placed.length}),acts,update};
+  window.__g={bareAt,vehicles,mount,dismount,callVehicle,pedal,snd,audio,interiors,sets,doors_:doors,terrain,statics,vegPlots,parked,wallBits,atlasUsed:()=>ay+arow,details,PARK,BR,paddies,roads,lots,walls,roadAt,ground,player,train,TRAIL,STATIONS,railZ,riverX,doors,train_acts:()=>trainActs(),set:(o)=>{if(o.hour!=null)hour=o.hour;if(o.w){wsel=o.w;autoW=false;[W.cloud,W.fog,W.rain,W.wet,W.wind]=WT[o.w]}},go:()=>go.onclick(),stat:()=>({statics:statics.length,lots:lots.length,roads:roads.length,sets:sets.length,paddies:paddies.length,err:renderer.getContext().getError(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,models:placed.length}),acts,update};
   requestAnimationFrame(loop)}catch(e){console.error(e);$('go').textContent='読み込みに失敗しました: '+e.message}}
 (document.fonts?Promise.race([document.fonts.load('bold 40px "Shippori Mincho"'),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).catch(()=>{}).then(()=>setTimeout(boot,30));
 </script>
