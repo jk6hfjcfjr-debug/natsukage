@@ -460,7 +460,7 @@ const sitAt=(x,y,z,a)=>{const[wx,wz]=toW(x,z),wy=y+(F?F.y:0),wa=a+(F?F.a:0);retu
 /* ---------- sign atlas ---------- */
 const AT=document.createElement('canvas');AT.width=1024;AT.height=4096;const A=AT.getContext('2d');let ax=0,ay=0,arow=0;
 function sign(lines,w,h,bg,fg,size,vert){if(ax+w>1024){ax=0;ay+=arow+4;arow=0}const x=ax,y=ay;ax+=w+4;arow=max(arow,h);
- A.fillStyle=bg;A.fillRect(x,y,w,h);A.fillStyle=fg;A.textAlign='center';A.textBaseline='middle';A.font=`bold ${size}px "Shippori Mincho","Hiragino Mincho ProN",serif`;
+ A.fillStyle=bg;A.fillRect(x,y,w,h);A.fillStyle=fg;A.textAlign='center';A.textBaseline='middle';const face=fontFor(lines.join(''));A.font=face?`${size}px "${face}","Hiragino Sans",sans-serif`:`bold ${size}px "Shippori Mincho","Hiragino Mincho ProN",serif`;
  if(vert)[...lines[0]].forEach((c,i,a)=>A.fillText(c,x+w/2,y+h/2+(i-(a.length-1)/2)*size*1.1));else lines.forEach((t,i)=>A.fillText(t,x+w/2,y+h/2+(i-(lines.length-1)/2)*size*1.25,w-8));
  for(let i=0;i<w*h/160;i++){A.fillStyle=`rgba(110,60,25,${rnd()*.3})`;A.fillRect(x+rnd()*w,y+rnd()*rnd()*h,2,rr(2,8))}
  return[[x/1024,(y+h)/4096],[(x+w)/1024,(y+h)/4096],[(x+w)/1024,y/4096],[x/1024,y/4096]]}
@@ -985,6 +985,34 @@ function buildTerrain(){
  for(const g of fineChunks.values())if(g.v.length)fines.push(g.mesh());fineChunks.clear();
  for(const g of detailChunks.values())if(g.v.length)details.push(g.mesh());detailChunks.clear();
 }
+/* ---------- signboard lettering: each business gets a face that suits its trade ----------
+   one line per face: key | family | Google Fonts file | the sign texts drawn in it (lines of one sign are joined).
+   after editing the texts run: python3 src/make_fonts.py <google/fonts checkout> */
+const SIGNFONTS=[
+ ['brush','NK brush','yujisyuku/YujiSyuku-Regular',['かとう酒店','そば処 やまと','食堂 はるや','夏影神社','古峰の社','清風明月','夏祭り','塩・たばこ','ラーメン','味噌','チャーシュー','餃子','炒飯','かつ丼','親子丼','きつね','ざるそば','ビール','カレー','焼きそば','お食事処はるや','お品書きラーメンかつ丼カレー焼きそばかき氷ラムネ一番醤油味噌塩餃子炒飯ビール','醤味塩餃炒丼酒氷酒｜']],
+ ['sumi','NK sumi','yujiboku/YujiBoku-Regular',['よしだ豆腐店','蚊取り線香','絹木綿油揚豆乳がんも']],
+ ['ramen','NK ramen','reggaeone/ReggaeOne-Regular',['らーめん一番','生ビール冷えてます','らーめん']],
+ ['heavy','NK heavy','delagothicone/DelaGothicOne-Regular',['丸山電器','大特価カラーテレビ','なつかげモータース','夏影給油所','給油灯油','軽 38万円']],
+ ['mincho','NK mincho','zenoldmincho/ZenOldMincho-Black',['こばやし米店','南町書店','夏影小学校','夏影町立 夏影小学校','新米予約受付中','米kg']],
+ ['decol','NK decol','kaiseidecol/KaiseiDecol-Bold',['理容なつかげ','この夏のヘアスタイル','夏影町公民館','夏影駅前','料金']],
+ ['maru','NK maru','zenmarugothic/ZenMaruGothic-Black',['みなみ商店','みどり商店','牛乳あります','うさぎ小屋']],
+ ['sport','NK sport','rocknrollone/RocknRollOne-Regular',['中村自転車','自転車置場']],
+ ['pop','NK pop','hachimarupop/HachiMaruPop-Regular',['お酒・食品　なつや','冷えたラムネ','冷えたラムネみどり商店']],
+ ['round','NK round','mplusrounded1c/MPLUSRounded1c-ExtraBold',['〒 夏影郵便局','なつマート','NATSU MART','食品・お酒・たばこ','営業時間 7:00〜23:00','夏のアイスフェア','お買得','お弁当・おにぎり','ATM','アイスクリーム','タクシーのりば','夏影タクシー','夏影','夏影駅前　町営バスのりば','体育館','月極駐車場空あります','夏影バス停','バス','営業中レギュラーハイオク軽油灯油夏影給油所ナツカゲ石油　夏影SS火気厳禁給油中エンジン停止自動洗車機L.']]];
+const fontFor=t=>{const f=SIGNFONTS.find(f=>f[3].includes(t));return f&&f[1]};
+/* fetch the lettering before any sign is painted; a slow network falls back to the system face */
+const loadSignFonts=()=>Promise.race([Promise.all(SIGNFONTS.map(([k,fam])=>new FontFace(fam,`url(fonts/${k}.woff)`).load().then(f=>document.fonts.add(f)).catch(()=>{}))),new Promise(r=>setTimeout(r,8000))]);
+/* shop fascias: lettering colour and board colour per trade */
+const SHOPSIGN=[['かとう酒店','#3a2416','#f2e2bc'],['理容なつかげ','#f4f4ee','#1c3a6a'],['らーめん一番','#b3241c','#fff2d0'],['よしだ豆腐店','#1f3558','#f4f0e4'],['丸山電器','#f6f4ee','#c81c20'],
+ ['こばやし米店','#e8d8ac','#201608'],['みなみ商店','#2f6a48','#fdf4d8'],['中村自転車','#1f5fa8','#ffffff'],['そば処 やまと','#241c16','#e8c878'],['南町書店','#17403a','#f2eedc']];
+/* a painted panel in the sign atlas: draw(ctx) in its own pixel coordinates */
+function signArt(w,h,bg,draw){const uv=sign([''],w,h,bg,bg,10),x=uv[0][0]*1024,y=uv[2][1]*AT.height;A.save();A.translate(x,y);A.beginPath();A.rect(0,0,w,h);A.clip();A.textAlign='center';A.textBaseline='middle';draw(A);A.restore();return uv}
+/* なつマート's own mark: a summer sun rising over two waves, in a navy rounded square */
+function natsuMark(c,x,y,s){c.save();c.translate(x,y);c.scale(s/100,s/100);const box=()=>{c.beginPath();c.moveTo(18,0);c.arcTo(100,0,100,100,18);c.arcTo(100,100,0,100,18);c.arcTo(0,100,0,0,18);c.arcTo(0,0,100,0,18);c.closePath()};
+ box();c.fillStyle='#1f3a7a';c.fill();c.clip();c.fillStyle='#f59a1e';c.strokeStyle='#f59a1e';c.lineWidth=6;c.lineCap='round';
+ c.beginPath();c.arc(50,62,25,Math.PI,0);c.fill();for(let i=0;i<7;i++){const a=Math.PI*(1+(i+.5)/7);c.beginPath();c.moveTo(50+Math.cos(a)*32,62+Math.sin(a)*32);c.lineTo(50+Math.cos(a)*43,62+Math.sin(a)*43);c.stroke()}
+ const wave=(yy,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(-6,yy);for(let k=0;k<4;k++)c.quadraticCurveTo(8+k*29,yy+(k%2?9:-9),23+k*29,yy);c.stroke()};wave(68,'#f4f2ea',9);wave(84,'#7cc4e8',8);c.restore()}
+function natsuMartSign(){return signArt(460,90,'#f4f2ea',c=>{natsuMark(c,16,8,74);c.fillStyle='#1f3a7a';c.font=`52px "NK round",sans-serif`;c.fillText('なつマート',274,36,340);c.fillStyle='#f08a1e';c.font=`19px "NK round",sans-serif`;c.letterSpacing='8px';c.fillText('NATSU MART',278,74,340)})}
 /* ---------- cars: original designs, built from side profiles (+z is the nose) ---------- */
 const CARC=[0xe8eae6,0xb9bec2,0x2f4a6a,0x8a2a2a,0xd8d0b0,0x3a5a48,0x222428,0x9fc0c8];
 const KEIC=[0x8fd0c2,0x8fd0c2,0xe4ded0,0xd9a8a0,0x8fb4d0],MINIC=[0xc3d43a,0xc3d43a,0x5a6e4a,0xc8b48a,0xb8482c];
@@ -1212,11 +1240,11 @@ function buildFacilities(){
 }
 /* ---------- street furniture ---------- */
 let TSG;
-function townSigns(){TSG={kbmain:sign(['なつマート'],420,56,'#f4f2ea','#1f3a7a',44),kbpole:sign(['食品・お酒・たばこ'],300,46,'#1f3a7a','#fff',28),kbhours:sign(['営業時間 7:00〜23:00'],300,66,'#f4f2ea','#1f3a7a',24),kbsale2:sign(['夏の','アイス','フェア'],120,150,'#f08a1e','#fff',30),kbsale:sign(['お買得'],120,48,'#c82820','#fff',30),kbbento:sign(['お弁当・おにぎり'],300,60,'#f08a1e','#fff',30),kbatm:sign(['ATM'],100,40,'#1f3a7a','#fff',28),kbice:sign(['アイスクリーム'],260,96,'#e8f4fa','#1f5a9a',32),post:sign(['〒 夏影郵便局'],380,46,'#d2552c','#fff',30),nats:sign(['お酒・食品　なつや'],400,40,'#2f5c46','#f4f0dc',28),motor:sign(['なつかげモータース'],500,50,'#f2f1ea','#1f3f80',40),price:sign(['軽 38万円'],120,66,'#fff','#c01820',24),
+function townSigns(){TSG={kbmain:natsuMartSign(),kbmark:signArt(128,128,'#f4f2ea',c=>natsuMark(c,6,6,116)),kbpole:sign(['食品・お酒・たばこ'],300,46,'#1f3a7a','#fff',28),kbhours:sign(['営業時間 7:00〜23:00'],300,66,'#f4f2ea','#1f3a7a',24),kbsale2:sign(['夏の','アイス','フェア'],120,150,'#f08a1e','#fff',30),kbsale:sign(['お買得'],120,48,'#c82820','#fff',30),kbbento:sign(['お弁当・おにぎり'],300,60,'#f08a1e','#fff',30),kbatm:sign(['ATM'],100,40,'#1f3a7a','#fff',28),kbice:sign(['アイスクリーム'],260,96,'#e8f4fa','#1f5a9a',32),post:sign(['〒 夏影郵便局'],380,46,'#d2552c','#fff',30),nats:sign(['お酒・食品　なつや'],400,40,'#2f5c46','#f4f0dc',28),motor:sign(['なつかげモータース'],500,50,'#f2f1ea','#1f3f80',40),price:sign(['軽 38万円'],120,66,'#fff','#c01820',24),
  gas:sign(['夏影給油所'],300,34,'#f0f0ea','#146a38',26),gsign:sign(['給油','灯油'],130,100,'#1f8a4a','#fff',36),school:sign(['夏影小学校'],44,130,'#3a342a','#e8dcc0',22,true),schoolH:sign(['夏影町立 夏影小学校'],420,56,'#f1ecdb','#3a2a1a',32),gym:sign(['体育館'],160,40,'#e4ded0','#3a342a',28),usagi:sign(['うさぎ小屋'],160,40,'#f2e8c8','#5a3a1a',26),hall:sign(['夏影町公民館'],260,44,'#e9dfc4','#2a221a',28),parking:sign(['月極駐車場','空あります'],180,100,'#f4f2ea','#1a3a7a',26),
  stop:sign(['止まれ'],110,44,'#c8201c','#fff',30),lim:sign(['30'],64,64,'#f4f4ee','#1a3a9a',38),bus:sign(['夏影','バス停'],90,90,'#f2e8c8','#8a2a1a',26),tel:sign(['電話 TELEPHONE'],220,30,'#e8e8e0','#1a6a3a',18),
  ad1:sign(['塩・たばこ'],70,180,'#2a5a8a','#f4f0e0',30,true),ad2:sign(['蚊取り線香'],60,180,'#d8b040','#8a1a10',28,true),
- shops:['かとう酒店','理容なつかげ','らーめん一番','よしだ豆腐店','丸山電器','こばやし米店','みなみ商店','中村自転車','そば処 やまと','南町書店'].map(n=>sign([n],300,54,'#ece4d0','#2c241a',34))}}
+ shops:SHOPSIGN.map(([n,bg,fg])=>sign([n],300,54,bg,fg,38))}}
 function utilPole(x,z,lamp_){const g=geoAt(x,z),y=ground(x,z);g.tube([x,y-.3,z],[x,y+9,z],.17,.11,0x8d877a,3);circles.push([x,z,.2]);g.box(x,y+8.4,z,1.8,.1,.1,0x4a4a48,4);g.box(x,y+7.7,z,1.3,.09,.09,0x4a4a48,4);
  for(const s of[-.8,-.35,.35,.8])g.tube([x+s,y+8.45,z],[x+s,y+8.66,z],.045,.035,0xe8e8e0);
  if(rnd()<.35){g.tube([x+.3,y+6.4,z],[x+.3,y+7.25,z],.26,.26,0x8a9092,4,10)}for(let k=0;k<3;k++)g.tube([x,y+1+k*.3,z],[x,y+1.15+k*.3,z],.185,.185,k%2?0x222222:0xe8c22c,15,10);
@@ -1323,11 +1351,12 @@ const detailChunks=new Map(),details=[];
 function dtl(){const k=floor(F.x/24)+','+floor(F.z/24);let g=detailChunks.get(k);if(!g)detailChunks.set(k,g=new Geo());return g}
 let SHOPART;
 function shopArt(){const T=(c,s,x,y,col,max)=>{c.fillStyle=col;c.font=`bold ${s}px "Shippori Mincho","Hiragino Mincho ProN",serif`;c.fillText(x.t,x.x,y,max)};
- const art=(w,h,bg,draw)=>{const uv=sign([''],w,h,bg,bg,10),x=uv[0][0]*1024,y=uv[2][1]*AT.height;A.save();A.translate(x,y);A.textAlign='center';A.textBaseline='middle';
-  draw(A,(t,px,py,size,col,max)=>{A.fillStyle=col;A.font=`bold ${size}px "Shippori Mincho","Hiragino Mincho ProN",serif`;A.fillText(t,px,py,max)});A.restore();return uv};
- const menu=(title,rows)=>art(150,220,'#f3ead4',(c,t)=>{c.fillStyle='#6a3a20';c.fillRect(0,0,150,34);t(title,75,18,22,'#f8f0d8');rows.forEach(([n,p],i)=>{t(n,52,56+i*27,18,'#2a1c10',88);t(p,122,56+i*27,16,'#a02018',50)})});
+ const fnt=(face,s)=>face?`${s}px "NK ${face}",sans-serif`:`bold ${s}px "Shippori Mincho",serif`;
+ const art=(w,h,bg,draw,face)=>{const uv=sign([''],w,h,bg,bg,10),x=uv[0][0]*1024,y=uv[2][1]*AT.height;A.save();A.translate(x,y);A.textAlign='center';A.textBaseline='middle';
+  draw(A,(t,px,py,size,col,max)=>{A.fillStyle=col;A.font=fnt(face,size);A.fillText(t,px,py,max)});A.restore();return uv};
+ const menu=(title,rows)=>art(150,220,'#f3ead4',(c,t)=>{c.fillStyle='#6a3a20';c.fillRect(0,0,150,34);t(title,75,18,22,'#f8f0d8');rows.forEach(([n,p],i)=>{t(n,52,56+i*27,18,'#2a1c10',88);t(p,122,56+i*27,16,'#a02018',50)})},'brush');
  /* what shows through the glass, painted per trade */
- const room=kind=>art(320,196,'#574636',c=>{const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)},txt=(t,x,y,s,col)=>{c.fillStyle=col;c.font=`bold ${s}px "Shippori Mincho",serif`;c.fillText(t,x,y)};
+ const room=kind=>art(320,196,'#574636',c=>{const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)},txt=(t,x,y,s,col)=>{c.fillStyle=col;c.font=fnt({ramen:'brush',barber:'decol',tofu:'sumi',rice:'mincho'}[kind],s);c.fillText(t,x,y)};
   R(0,0,320,196,'#6a5642');R(0,0,320,34,'#a89474');R(40,8,90,7,'#fffbe0');R(190,8,90,7,'#fffbe0');R(0,168,320,28,'#8a8272');
   const shelf=(y,cols,w,h,neck)=>{for(let x=6;x<312;x+=w+2){const col=cols[floor(rnd()*cols.length)],hh=h*rr(.75,1);R(x,y-hh,w,hh,col);if(neck)R(x+w*.3,y-hh-9,w*.4,9,col);R(x,y-hh*.55,w,hh*.22,'#f4ecd8')}R(0,y,320,5,'#c8a878')};
   if(kind=='sake'){shelf(72,['#3a6a3a','#5a3a18','#28486a','#c8d8c0'],11,30,1);shelf(122,['#5a3a18','#3a6a3a','#8a2a1a'],13,32,1);shelf(165,['#e8e0c8','#b82a20','#d8a830'],28,30,0)}
@@ -1340,21 +1369,21 @@ function shopArt(){const T=(c,s,x,y,col,max)=>{c.fillStyle=col;c.font=`bold ${s}
   const g=c.createLinearGradient(0,0,320,196);g.addColorStop(0,'rgba(190,220,235,.34)');g.addColorStop(.4,'rgba(190,220,235,.06)');g.addColorStop(.55,'rgba(230,245,255,.2)');g.addColorStop(.7,'rgba(30,40,50,.12)');R(0,0,320,196,g)});
  SHOPART={
   rooms:Object.fromEntries(['sake','ramen','barber','denki','tofu','rice','goods'].map(k=>[k,room(k)])),
-  diner:art(460,90,'#3e2a1a',(c,t)=>{c.strokeStyle='#d8b868';c.lineWidth=5;c.strokeRect(7,7,446,76);t('お食事処',74,47,26,'#e8d8a8',100);t('はるや',290,48,60,'#fbf2d4')}),
-  noren:art(320,110,'#1f2f55',(c,t)=>{['お','食','事','処'].forEach((s,i)=>t(s,40+i*80,58,56,'#f4f0e4'))}),
-  ramenNoren:art(320,110,'#a8231a',(c,t)=>{['ら','ー','め','ん'].forEach((s,i)=>t(s,40+i*80,58,58,'#fff6e0'))}),
-  lantern:art(44,120,'#c62a1c',(c,t)=>{[...'ラーメン'].forEach((s,i)=>t(s==='ー'?'｜':s,22,18+i*28,26,'#fff4e0'))}),
+  diner:art(460,90,'#3e2a1a',(c,t)=>{c.strokeStyle='#d8b868';c.lineWidth=5;c.strokeRect(7,7,446,76);t('お食事処',74,47,26,'#e8d8a8',100);t('はるや',290,48,60,'#fbf2d4')},'brush'),
+  noren:art(320,110,'#1f2f55',(c,t)=>{['お','食','事','処'].forEach((s,i)=>t(s,40+i*80,58,56,'#f4f0e4'))},'brush'),
+  ramenNoren:art(320,110,'#a8231a',(c,t)=>{['ら','ー','め','ん'].forEach((s,i)=>t(s,40+i*80,58,58,'#fff6e0'))},'ramen'),
+  lantern:art(44,120,'#c62a1c',(c,t)=>{[...'ラーメン'].forEach((s,i)=>t(s==='ー'?'｜':s,22,18+i*28,26,'#fff4e0'))},'brush'),
   menuD:menu('お品書き',[['ラーメン','450'],['かつ丼','650'],['カレー','500'],['焼きそば','450'],['かき氷','250'],['ラムネ','100']]),
   menuR:menu('一番',[['醤油','420'],['味噌','500'],['塩','450'],['餃子','300'],['炒飯','480'],['ビール','450']]),
-  open:art(90,40,'#f8f4e4',(c,t)=>t('営業中',45,22,26,'#b81c14')),
-  ice:art(100,110,'#f4f6f8',(c,t)=>{c.fillStyle='#2a6ab8';for(let i=0;i<5;i++){c.beginPath();c.arc(10+i*20,108,16,0,7);c.fill()}t('氷',50,50,64,'#c81c20')}),
-  price:art(220,200,'#f6f6f2',(c,t)=>{c.fillStyle='#146a38';c.fillRect(0,0,220,40);t('夏影給油所',110,21,28,'#fff');[['レギュラー','98','#c81c20'],['ハイオク','109','#c89010'],['軽油','78','#1a7a3a'],['灯油','38','#1a4a9a']].forEach(([n,p,col],i)=>{c.fillStyle=col;c.fillRect(8,48+i*38,104,32);t(n,60,65+i*38,19,'#fff',98);c.fillStyle='#111';c.fillRect(118,48+i*38,94,32);t(p,165,66+i*38,30,'#ffb020')})}),
-  fascia:art(500,56,'#f4f4ee',(c,t)=>{c.fillStyle='#1f8a4a';c.fillRect(0,38,500,18);c.fillStyle='#e8a020';c.fillRect(0,32,500,6);t('ナツカゲ石油　夏影SS',250,18,28,'#146a38')}),
-  warn:art(160,60,'#c8201c',(c,t)=>{t('火気厳禁',80,22,30,'#fff');t('給油中エンジン停止',80,48,15,'#fff',150)}),
-  pump:art(70,90,'#f2f2ec',(c,t)=>{c.fillStyle='#101418';c.fillRect(6,8,58,44);t('00.0',35,22,18,'#7cf0a0');t('L',54,42,14,'#7cf0a0');t('レギュラー',35,70,13,'#222',66)}),
-  wash:art(200,44,'#1a58a8',(c,t)=>t('自動洗車機',100,24,30,'#fff')),
-  sake:art(90,90,'#6a4424',(c,t)=>t('酒',45,48,64,'#f4e8c8')),
-  rice:art(70,90,'#c8a868',(c,t)=>{t('米',35,34,44,'#3a2410');t('30kg',35,72,18,'#3a2410')}),
+  open:art(90,40,'#f8f4e4',(c,t)=>t('営業中',45,22,26,'#b81c14'),'round'),
+  ice:art(100,110,'#f4f6f8',(c,t)=>{c.fillStyle='#2a6ab8';for(let i=0;i<5;i++){c.beginPath();c.arc(10+i*20,108,16,0,7);c.fill()}t('氷',50,50,64,'#c81c20')},'brush'),
+  price:art(220,200,'#f6f6f2',(c,t)=>{c.fillStyle='#146a38';c.fillRect(0,0,220,40);t('夏影給油所',110,21,28,'#fff');[['レギュラー','98','#c81c20'],['ハイオク','109','#c89010'],['軽油','78','#1a7a3a'],['灯油','38','#1a4a9a']].forEach(([n,p,col],i)=>{c.fillStyle=col;c.fillRect(8,48+i*38,104,32);t(n,60,65+i*38,19,'#fff',98);c.fillStyle='#111';c.fillRect(118,48+i*38,94,32);t(p,165,66+i*38,30,'#ffb020')})},'round'),
+  fascia:art(500,56,'#f4f4ee',(c,t)=>{c.fillStyle='#1f8a4a';c.fillRect(0,38,500,18);c.fillStyle='#e8a020';c.fillRect(0,32,500,6);t('ナツカゲ石油　夏影SS',250,18,28,'#146a38')},'round'),
+  warn:art(160,60,'#c8201c',(c,t)=>{t('火気厳禁',80,22,30,'#fff');t('給油中エンジン停止',80,48,15,'#fff',150)},'round'),
+  pump:art(70,90,'#f2f2ec',(c,t)=>{c.fillStyle='#101418';c.fillRect(6,8,58,44);t('00.0',35,22,18,'#7cf0a0');t('L',54,42,14,'#7cf0a0');t('レギュラー',35,70,13,'#222',66)},'round'),
+  wash:art(200,44,'#1a58a8',(c,t)=>t('自動洗車機',100,24,30,'#fff'),'round'),
+  sake:art(90,90,'#6a4424',(c,t)=>t('酒',45,48,64,'#f4e8c8'),'brush'),
+  rice:art(70,90,'#c8a868',(c,t)=>{t('米',35,34,44,'#3a2410');t('30kg',35,72,18,'#3a2410')},'mincho'),
  }}
 const plate=(g,x,y,z,r,col=0xf2efe6)=>g.tube([x,y,z],[x,y+.018,z],r*.85,r,col,15,12);
 function bowl(g,x,y,z,soup,r=.13){g.tube([x,y,z],[x,y+.09,z],r*.55,r,0xf4f2ea,15,12);g.tube([x,y+.07,z],[x,y+.085,z],r*.9,r*.9,soup,15,12);g.tube([x,y+.082,z],[x,y+.092,z],r*.99,r*1.03,0xb82a20,15,12)}
@@ -1608,7 +1637,9 @@ function konbini(g){const x1=6.2,zb=-9.5,zf=-2,y=.16,H=3.3,mid=(zb+zf)/2;
  /* the sign band with its stripes, round three sides */
  g.box(0,H-.55,zf+.08,2*x1+.34,1.05,.14,KB_W,15);g.box(0,H-.5,zf+.17,2*x1+.36,.16,.04,KB_O,8);g.box(0,H-.34,zf+.17,2*x1+.36,.09,.04,KB_N,15);
  for(const s of[-1,1]){const x=s*(x1+.08);g.box(x,H-.55,mid,.14,1.05,zf-zb+.2,KB_W,15);g.box(x+s*.09,H-.5,mid,.04,.16,zf-zb+.22,KB_O,8);g.box(x+s*.09,H-.34,mid,.04,.09,zf-zb+.22,KB_N,15)}
- board(g,0,H+.12,zf+.17,5.2,.66,TSG.kbmain,0,false);
+ board(g,0,H-.03,zf+.2,5.1,1,TSG.kbmain,0,false);
+ for(const s of[-1,1])board(g,s*(x1+.18),H-.03,zf-1.4,.94,.94,TSG.kbmark,s*PI/2,false);
+ board(g,-1.9,1.25,zf+.01,.42,.42,TSG.kbmark,0,false);board(g,1.9,1.25,zf+.01,.42,.42,TSG.kbmark,0,false);
  board(g,-3.6,1.95,zf+.02,1.5,.34,TSG.kbhours,0,false);board(g,3.4,1.5,zf+.02,.9,1.1,TSG.kbsale2,0,false);
  g.box(0,.02,zf+.75,3,.15,1.3,0xb4b2a8,3);
  /* bins, a green public phone and an umbrella stand by the door */
@@ -1618,8 +1649,8 @@ function konbini(g){const x1=6.2,zb=-9.5,zf=-2,y=.16,H=3.3,mid=(zb+zf)/2;
  for(let u=-10;u<=10;u+=2.5)g.box(u,.035,4.2,.09,.01,4.4,0xe8e6de,3);
  for(let u=-8.75;u<=9;u+=2.5){g.box(u,.03,2.4,1.6,.13,.2,0xb8b4a8,3)}
  /* tall sign at the road */
- g.tube([10.6,0,9.4],[10.6,5.2,9.4],.16,.16,0xc9cdd0,15,10);circle(10.6,9.4,.22);g.box(10.6,5.2,9.4,2.7,1.5,.34,KB_W,15);
- for(const s of[-1,1]){const z=9.4+s*.19,a=s>0?0:PI;board(g,10.6,6.1,z,2.5,.6,TSG.kbmain,a,false);board(g,10.6,5.55,z,2.2,.34,TSG.kbpole,a,false);g.box(10.6,6.46,z,2.7,.1,.03,KB_O,8);g.box(10.6,5.28,z,2.7,.08,.03,KB_N,15)}}
+ g.tube([10.6,0,9.4],[10.6,4.3,9.4],.16,.16,0xc9cdd0,15,10);circle(10.6,9.4,.22);g.box(10.6,4.3,9.4,2.7,2.9,.34,KB_W,15);
+ for(const s of[-1,1]){const z=9.4+s*.19,a=s>0?0:PI;board(g,10.6,6.3,z,1.6,1.6,TSG.kbmark,a,false);board(g,10.6,5.12,z,2.6,.51,TSG.kbmain,a,false);board(g,10.6,4.62,z,2.3,.35,TSG.kbpole,a,false);g.box(10.6,7.2,z,2.7,.1,.03,KB_O,8);g.box(10.6,4.34,z,2.7,.08,.03,KB_N,15)}}
 /* ---------- walk-in shops: a hollow ground floor plus furnishings that are only drawn close by ---------- */
 const interiors=[],roomQueue=[];
 /* material +40 tells the shader the surface is indoors: it gets fill light from the ceiling lamps */
@@ -2315,5 +2346,5 @@ async function boot(){try{await loadModels();buildWorld();train.build();buildTru
   $('mb').onclick=()=>{$('menu').hidden=!$('menu').hidden;$('panel').hidden=true};
   window.__g={bareAt,vehicles,mount,dismount,callVehicle,pedal,snd,audio,interiors,sets,doors_:doors,terrain,statics,vegPlots,parked,wallBits,atlasUsed:()=>ay+arow,details,PARK,BR,paddies,roads,lots,walls,roadAt,ground,player,train,TRAIL,STATIONS,railZ,riverX,doors,train_acts:()=>trainActs(),set:(o)=>{if(o.hour!=null)hour=o.hour;if(o.w){wsel=o.w;autoW=false;[W.cloud,W.fog,W.rain,W.wet,W.wind]=WT[o.w]}},go:()=>go.onclick(),stat:()=>({statics:statics.length,lots:lots.length,roads:roads.length,sets:sets.length,paddies:paddies.length,err:renderer.getContext().getError(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,models:placed.length}),acts,update};
   requestAnimationFrame(loop)}catch(e){console.error(e);$('go').textContent='読み込みに失敗しました: '+e.message}}
-(document.fonts?Promise.race([document.fonts.load('bold 40px "Shippori Mincho"'),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).catch(()=>{}).then(()=>setTimeout(boot,30));
+(document.fonts?Promise.all([loadSignFonts(),Promise.race([document.fonts.load('bold 40px "Shippori Mincho"'),new Promise(r=>setTimeout(r,1500))])]):Promise.resolve()).catch(()=>{}).then(()=>setTimeout(boot,30));
 </script>

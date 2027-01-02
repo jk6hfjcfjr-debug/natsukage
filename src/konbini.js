@@ -36,7 +36,9 @@ function konbini(g){const x1=6.2,zb=-9.5,zf=-2,y=.16,H=3.3,mid=(zb+zf)/2;
  /* the sign band with its stripes, round three sides */
  g.box(0,H-.55,zf+.08,2*x1+.34,1.05,.14,KB_W,15);g.box(0,H-.5,zf+.17,2*x1+.36,.16,.04,KB_O,8);g.box(0,H-.34,zf+.17,2*x1+.36,.09,.04,KB_N,15);
  for(const s of[-1,1]){const x=s*(x1+.08);g.box(x,H-.55,mid,.14,1.05,zf-zb+.2,KB_W,15);g.box(x+s*.09,H-.5,mid,.04,.16,zf-zb+.22,KB_O,8);g.box(x+s*.09,H-.34,mid,.04,.09,zf-zb+.22,KB_N,15)}
- board(g,0,H+.12,zf+.17,5.2,.66,TSG.kbmain,0,false);
+ board(g,0,H-.03,zf+.2,5.1,1,TSG.kbmain,0,false);
+ for(const s of[-1,1])board(g,s*(x1+.18),H-.03,zf-1.4,.94,.94,TSG.kbmark,s*PI/2,false);
+ board(g,-1.9,1.25,zf+.01,.42,.42,TSG.kbmark,0,false);board(g,1.9,1.25,zf+.01,.42,.42,TSG.kbmark,0,false);
  board(g,-3.6,1.95,zf+.02,1.5,.34,TSG.kbhours,0,false);board(g,3.4,1.5,zf+.02,.9,1.1,TSG.kbsale2,0,false);
  g.box(0,.02,zf+.75,3,.15,1.3,0xb4b2a8,3);
  /* bins, a green public phone and an umbrella stand by the door */
@@ -46,5 +48,5 @@ function konbini(g){const x1=6.2,zb=-9.5,zf=-2,y=.16,H=3.3,mid=(zb+zf)/2;
  for(let u=-10;u<=10;u+=2.5)g.box(u,.035,4.2,.09,.01,4.4,0xe8e6de,3);
  for(let u=-8.75;u<=9;u+=2.5){g.box(u,.03,2.4,1.6,.13,.2,0xb8b4a8,3)}
  /* tall sign at the road */
- g.tube([10.6,0,9.4],[10.6,5.2,9.4],.16,.16,0xc9cdd0,15,10);circle(10.6,9.4,.22);g.box(10.6,5.2,9.4,2.7,1.5,.34,KB_W,15);
- for(const s of[-1,1]){const z=9.4+s*.19,a=s>0?0:PI;board(g,10.6,6.1,z,2.5,.6,TSG.kbmain,a,false);board(g,10.6,5.55,z,2.2,.34,TSG.kbpole,a,false);g.box(10.6,6.46,z,2.7,.1,.03,KB_O,8);g.box(10.6,5.28,z,2.7,.08,.03,KB_N,15)}}
+ g.tube([10.6,0,9.4],[10.6,4.3,9.4],.16,.16,0xc9cdd0,15,10);circle(10.6,9.4,.22);g.box(10.6,4.3,9.4,2.7,2.9,.34,KB_W,15);
+ for(const s of[-1,1]){const z=9.4+s*.19,a=s>0?0:PI;board(g,10.6,6.3,z,1.6,1.6,TSG.kbmark,a,false);board(g,10.6,5.12,z,2.6,.51,TSG.kbmain,a,false);board(g,10.6,4.62,z,2.3,.35,TSG.kbpole,a,false);g.box(10.6,7.2,z,2.7,.1,.03,KB_O,8);g.box(10.6,4.34,z,2.7,.08,.03,KB_N,15)}}

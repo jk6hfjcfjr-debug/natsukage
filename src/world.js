@@ -109,7 +109,7 @@ const sitAt=(x,y,z,a)=>{const[wx,wz]=toW(x,z),wy=y+(F?F.y:0),wa=a+(F?F.a:0);retu
 /* ---------- sign atlas ---------- */
 const AT=document.createElement('canvas');AT.width=1024;AT.height=4096;const A=AT.getContext('2d');let ax=0,ay=0,arow=0;
 function sign(lines,w,h,bg,fg,size,vert){if(ax+w>1024){ax=0;ay+=arow+4;arow=0}const x=ax,y=ay;ax+=w+4;arow=max(arow,h);
- A.fillStyle=bg;A.fillRect(x,y,w,h);A.fillStyle=fg;A.textAlign='center';A.textBaseline='middle';A.font=`bold ${size}px "Shippori Mincho","Hiragino Mincho ProN",serif`;
+ A.fillStyle=bg;A.fillRect(x,y,w,h);A.fillStyle=fg;A.textAlign='center';A.textBaseline='middle';const face=fontFor(lines.join(''));A.font=face?`${size}px "${face}","Hiragino Sans",sans-serif`:`bold ${size}px "Shippori Mincho","Hiragino Mincho ProN",serif`;
  if(vert)[...lines[0]].forEach((c,i,a)=>A.fillText(c,x+w/2,y+h/2+(i-(a.length-1)/2)*size*1.1));else lines.forEach((t,i)=>A.fillText(t,x+w/2,y+h/2+(i-(lines.length-1)/2)*size*1.25,w-8));
  for(let i=0;i<w*h/160;i++){A.fillStyle=`rgba(110,60,25,${rnd()*.3})`;A.fillRect(x+rnd()*w,y+rnd()*rnd()*h,2,rr(2,8))}
  return[[x/1024,(y+h)/4096],[(x+w)/1024,(y+h)/4096],[(x+w)/1024,y/4096],[x/1024,y/4096]]}

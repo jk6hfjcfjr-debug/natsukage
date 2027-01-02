@@ -4,11 +4,12 @@ const detailChunks=new Map(),details=[];
 function dtl(){const k=floor(F.x/24)+','+floor(F.z/24);let g=detailChunks.get(k);if(!g)detailChunks.set(k,g=new Geo());return g}
 let SHOPART;
 function shopArt(){const T=(c,s,x,y,col,max)=>{c.fillStyle=col;c.font=`bold ${s}px "Shippori Mincho","Hiragino Mincho ProN",serif`;c.fillText(x.t,x.x,y,max)};
- const art=(w,h,bg,draw)=>{const uv=sign([''],w,h,bg,bg,10),x=uv[0][0]*1024,y=uv[2][1]*AT.height;A.save();A.translate(x,y);A.textAlign='center';A.textBaseline='middle';
-  draw(A,(t,px,py,size,col,max)=>{A.fillStyle=col;A.font=`bold ${size}px "Shippori Mincho","Hiragino Mincho ProN",serif`;A.fillText(t,px,py,max)});A.restore();return uv};
- const menu=(title,rows)=>art(150,220,'#f3ead4',(c,t)=>{c.fillStyle='#6a3a20';c.fillRect(0,0,150,34);t(title,75,18,22,'#f8f0d8');rows.forEach(([n,p],i)=>{t(n,52,56+i*27,18,'#2a1c10',88);t(p,122,56+i*27,16,'#a02018',50)})});
+ const fnt=(face,s)=>face?`${s}px "NK ${face}",sans-serif`:`bold ${s}px "Shippori Mincho",serif`;
+ const art=(w,h,bg,draw,face)=>{const uv=sign([''],w,h,bg,bg,10),x=uv[0][0]*1024,y=uv[2][1]*AT.height;A.save();A.translate(x,y);A.textAlign='center';A.textBaseline='middle';
+  draw(A,(t,px,py,size,col,max)=>{A.fillStyle=col;A.font=fnt(face,size);A.fillText(t,px,py,max)});A.restore();return uv};
+ const menu=(title,rows)=>art(150,220,'#f3ead4',(c,t)=>{c.fillStyle='#6a3a20';c.fillRect(0,0,150,34);t(title,75,18,22,'#f8f0d8');rows.forEach(([n,p],i)=>{t(n,52,56+i*27,18,'#2a1c10',88);t(p,122,56+i*27,16,'#a02018',50)})},'brush');
  /* what shows through the glass, painted per trade */
- const room=kind=>art(320,196,'#574636',c=>{const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)},txt=(t,x,y,s,col)=>{c.fillStyle=col;c.font=`bold ${s}px "Shippori Mincho",serif`;c.fillText(t,x,y)};
+ const room=kind=>art(320,196,'#574636',c=>{const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)},txt=(t,x,y,s,col)=>{c.fillStyle=col;c.font=fnt({ramen:'brush',barber:'decol',tofu:'sumi',rice:'mincho'}[kind],s);c.fillText(t,x,y)};
   R(0,0,320,196,'#6a5642');R(0,0,320,34,'#a89474');R(40,8,90,7,'#fffbe0');R(190,8,90,7,'#fffbe0');R(0,168,320,28,'#8a8272');
   const shelf=(y,cols,w,h,neck)=>{for(let x=6;x<312;x+=w+2){const col=cols[floor(rnd()*cols.length)],hh=h*rr(.75,1);R(x,y-hh,w,hh,col);if(neck)R(x+w*.3,y-hh-9,w*.4,9,col);R(x,y-hh*.55,w,hh*.22,'#f4ecd8')}R(0,y,320,5,'#c8a878')};
   if(kind=='sake'){shelf(72,['#3a6a3a','#5a3a18','#28486a','#c8d8c0'],11,30,1);shelf(122,['#5a3a18','#3a6a3a','#8a2a1a'],13,32,1);shelf(165,['#e8e0c8','#b82a20','#d8a830'],28,30,0)}
@@ -21,21 +22,21 @@ function shopArt(){const T=(c,s,x,y,col,max)=>{c.fillStyle=col;c.font=`bold ${s}
   const g=c.createLinearGradient(0,0,320,196);g.addColorStop(0,'rgba(190,220,235,.34)');g.addColorStop(.4,'rgba(190,220,235,.06)');g.addColorStop(.55,'rgba(230,245,255,.2)');g.addColorStop(.7,'rgba(30,40,50,.12)');R(0,0,320,196,g)});
  SHOPART={
   rooms:Object.fromEntries(['sake','ramen','barber','denki','tofu','rice','goods'].map(k=>[k,room(k)])),
-  diner:art(460,90,'#3e2a1a',(c,t)=>{c.strokeStyle='#d8b868';c.lineWidth=5;c.strokeRect(7,7,446,76);t('お食事処',74,47,26,'#e8d8a8',100);t('はるや',290,48,60,'#fbf2d4')}),
-  noren:art(320,110,'#1f2f55',(c,t)=>{['お','食','事','処'].forEach((s,i)=>t(s,40+i*80,58,56,'#f4f0e4'))}),
-  ramenNoren:art(320,110,'#a8231a',(c,t)=>{['ら','ー','め','ん'].forEach((s,i)=>t(s,40+i*80,58,58,'#fff6e0'))}),
-  lantern:art(44,120,'#c62a1c',(c,t)=>{[...'ラーメン'].forEach((s,i)=>t(s==='ー'?'｜':s,22,18+i*28,26,'#fff4e0'))}),
+  diner:art(460,90,'#3e2a1a',(c,t)=>{c.strokeStyle='#d8b868';c.lineWidth=5;c.strokeRect(7,7,446,76);t('お食事処',74,47,26,'#e8d8a8',100);t('はるや',290,48,60,'#fbf2d4')},'brush'),
+  noren:art(320,110,'#1f2f55',(c,t)=>{['お','食','事','処'].forEach((s,i)=>t(s,40+i*80,58,56,'#f4f0e4'))},'brush'),
+  ramenNoren:art(320,110,'#a8231a',(c,t)=>{['ら','ー','め','ん'].forEach((s,i)=>t(s,40+i*80,58,58,'#fff6e0'))},'ramen'),
+  lantern:art(44,120,'#c62a1c',(c,t)=>{[...'ラーメン'].forEach((s,i)=>t(s==='ー'?'｜':s,22,18+i*28,26,'#fff4e0'))},'brush'),
   menuD:menu('お品書き',[['ラーメン','450'],['かつ丼','650'],['カレー','500'],['焼きそば','450'],['かき氷','250'],['ラムネ','100']]),
   menuR:menu('一番',[['醤油','420'],['味噌','500'],['塩','450'],['餃子','300'],['炒飯','480'],['ビール','450']]),
-  open:art(90,40,'#f8f4e4',(c,t)=>t('営業中',45,22,26,'#b81c14')),
-  ice:art(100,110,'#f4f6f8',(c,t)=>{c.fillStyle='#2a6ab8';for(let i=0;i<5;i++){c.beginPath();c.arc(10+i*20,108,16,0,7);c.fill()}t('氷',50,50,64,'#c81c20')}),
-  price:art(220,200,'#f6f6f2',(c,t)=>{c.fillStyle='#146a38';c.fillRect(0,0,220,40);t('夏影給油所',110,21,28,'#fff');[['レギュラー','98','#c81c20'],['ハイオク','109','#c89010'],['軽油','78','#1a7a3a'],['灯油','38','#1a4a9a']].forEach(([n,p,col],i)=>{c.fillStyle=col;c.fillRect(8,48+i*38,104,32);t(n,60,65+i*38,19,'#fff',98);c.fillStyle='#111';c.fillRect(118,48+i*38,94,32);t(p,165,66+i*38,30,'#ffb020')})}),
-  fascia:art(500,56,'#f4f4ee',(c,t)=>{c.fillStyle='#1f8a4a';c.fillRect(0,38,500,18);c.fillStyle='#e8a020';c.fillRect(0,32,500,6);t('ナツカゲ石油　夏影SS',250,18,28,'#146a38')}),
-  warn:art(160,60,'#c8201c',(c,t)=>{t('火気厳禁',80,22,30,'#fff');t('給油中エンジン停止',80,48,15,'#fff',150)}),
-  pump:art(70,90,'#f2f2ec',(c,t)=>{c.fillStyle='#101418';c.fillRect(6,8,58,44);t('00.0',35,22,18,'#7cf0a0');t('L',54,42,14,'#7cf0a0');t('レギュラー',35,70,13,'#222',66)}),
-  wash:art(200,44,'#1a58a8',(c,t)=>t('自動洗車機',100,24,30,'#fff')),
-  sake:art(90,90,'#6a4424',(c,t)=>t('酒',45,48,64,'#f4e8c8')),
-  rice:art(70,90,'#c8a868',(c,t)=>{t('米',35,34,44,'#3a2410');t('30kg',35,72,18,'#3a2410')}),
+  open:art(90,40,'#f8f4e4',(c,t)=>t('営業中',45,22,26,'#b81c14'),'round'),
+  ice:art(100,110,'#f4f6f8',(c,t)=>{c.fillStyle='#2a6ab8';for(let i=0;i<5;i++){c.beginPath();c.arc(10+i*20,108,16,0,7);c.fill()}t('氷',50,50,64,'#c81c20')},'brush'),
+  price:art(220,200,'#f6f6f2',(c,t)=>{c.fillStyle='#146a38';c.fillRect(0,0,220,40);t('夏影給油所',110,21,28,'#fff');[['レギュラー','98','#c81c20'],['ハイオク','109','#c89010'],['軽油','78','#1a7a3a'],['灯油','38','#1a4a9a']].forEach(([n,p,col],i)=>{c.fillStyle=col;c.fillRect(8,48+i*38,104,32);t(n,60,65+i*38,19,'#fff',98);c.fillStyle='#111';c.fillRect(118,48+i*38,94,32);t(p,165,66+i*38,30,'#ffb020')})},'round'),
+  fascia:art(500,56,'#f4f4ee',(c,t)=>{c.fillStyle='#1f8a4a';c.fillRect(0,38,500,18);c.fillStyle='#e8a020';c.fillRect(0,32,500,6);t('ナツカゲ石油　夏影SS',250,18,28,'#146a38')},'round'),
+  warn:art(160,60,'#c8201c',(c,t)=>{t('火気厳禁',80,22,30,'#fff');t('給油中エンジン停止',80,48,15,'#fff',150)},'round'),
+  pump:art(70,90,'#f2f2ec',(c,t)=>{c.fillStyle='#101418';c.fillRect(6,8,58,44);t('00.0',35,22,18,'#7cf0a0');t('L',54,42,14,'#7cf0a0');t('レギュラー',35,70,13,'#222',66)},'round'),
+  wash:art(200,44,'#1a58a8',(c,t)=>t('自動洗車機',100,24,30,'#fff'),'round'),
+  sake:art(90,90,'#6a4424',(c,t)=>t('酒',45,48,64,'#f4e8c8'),'brush'),
+  rice:art(70,90,'#c8a868',(c,t)=>{t('米',35,34,44,'#3a2410');t('30kg',35,72,18,'#3a2410')},'mincho'),
  }}
 const plate=(g,x,y,z,r,col=0xf2efe6)=>g.tube([x,y,z],[x,y+.018,z],r*.85,r,col,15,12);
 function bowl(g,x,y,z,soup,r=.13){g.tube([x,y,z],[x,y+.09,z],r*.55,r,0xf4f2ea,15,12);g.tube([x,y+.07,z],[x,y+.085,z],r*.9,r*.9,soup,15,12);g.tube([x,y+.082,z],[x,y+.092,z],r*.99,r*1.03,0xb82a20,15,12)}
