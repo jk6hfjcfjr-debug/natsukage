@@ -5,11 +5,11 @@ class Inner extends Geo{vert(p,n,c,u,w,m){super.vert(p,n,c,u,w,m+40)}}
 const furnish=fn=>roomQueue.push({f:{...F},fn});
 function buildInteriors(){const keep=seed;for(const q of roomQueue){F=q.f;const g=new Inner();q.fn(g);F=null;if(g.v.length){const m=g.mesh();interiors.push(m)}}roomQueue.length=0;seed=keep}
 /* walls, open shop front and floor (part of the town mesh, with collision); inner faces and ceiling go with the furnishings */
-function shell(g,{x1,zb,zf,y,H,door=1.35,out,inside=0xe9e2cf,floor=0x8d8a82,fm=0,trim=0xc9cdd0}){const t=.14,d=zf-zb,mid=(zf+zb)/2;
+function shell(g,{x1,zb,zf,y,H,door=1.35,out,inside=0xe9e2cf,floor=0x8d8a82,fm=0,trim=0xc9cdd0,baseM=11}){const t=.14,d=zf-zb,mid=(zf+zb)/2;
  g.box(0,y-.12,mid,2*x1,.12,d,floor,fm);floorBox(-x1,zb,x1,zf+.06,y);
  for(const s of[-1,1])solid(g,s*(x1-t/2),y,mid,t,H,d,out,15);solid(g,0,y,zb+t/2,2*x1,H,t,out,15);
  for(const s of[-1,1]){const a=s*door,b=s*x1,c=(a+b)/2,w=abs(b-a);
-  g.box(c,y,zf-.05,w,.62,.1,0x7a6a5a,11);wall(min(a,b),zf-.14,max(a,b),zf+.04,y,y+H);
+  g.box(c,y,zf-.05,w,.62,.1,baseM==11?0x7a6a5a:0x8a8e94,baseM);wall(min(a,b),zf-.14,max(a,b),zf+.04,y,y+H);
   const n=max(1,Math.round(w/1.1));for(let i=0;i<=n;i++)g.box(a+(b-a)*i/n,y+.62,zf-.04,.055,1.7,.06,trim,15);for(const h of[.62,1.75])g.box(c,y+h,zf-.04,w,.05,.065,trim,15)}
  g.box(0,y+2.3,zf-.05,2*x1,H-2.3,.1,out,15);for(const s of[-1,1])g.box(s*door,y,zf-.04,.09,2.3,.12,trim,15);g.box(0,y-.02,zf,2*door,.03,.12,0x6a6c68,15);
  furnish(I=>{I.box(0,y,mid,2*x1-2*t,.008,d-t,floor,fm);I.box(0,y+H-.04,mid,2*x1,.03,d,0xf0ecdc,0);
@@ -30,9 +30,9 @@ const stool=(I,x,y,z,col=0xb82a20,face=0)=>{I.tube([x,y,z],[x,y+.44,z],.035,.035
 const chair=(I,x,y,z,face)=>{const s=cos(face)>0?1:-1;I.box(x,y+.42,z,.4,.05,.4,0x8a5a30,1);for(const a of[-.16,.16])for(const b of[-.16,.16])I.box(x+a,y,z+b,.04,.42,.04,0x5a4028,1);I.box(x,y+.47,z+s*.18,.4,.45,.04,0x8a5a30,1);act(x,y+.8,z,'座る',sitAt(x,y,z,face),1.7)};
 function bottle(I,x,y,z,col,h=.28,r=.045){I.tube([x,y,z],[x,y+h*.65,z],r,r,col,15,6);I.tube([x,y+h*.65,z],[x,y+h,z],r*.8,r*.35,col,15,6);I.tube([x,y+h*.2,z],[x,y+h*.45,z],r*1.04,r*1.04,0xf0e8d0,0,6)}
 /* a shelf unit against a wall: face is the direction it opens to (0:+z, PI/2:+x, -PI/2:-x); goods(x,y,z) puts one item */
-function shelves(I,x,y,z,w,face,levels,step,goods,col=0x8a6a48){const s=sin(face),c=cos(face),P=(u,o)=>[x+u*c+o*s,z-u*s+o*c],B=(u,yy,o,sw,sh,sd,cl,m)=>{const[a,b]=P(u,o);I.box(a,yy,b,abs(c)>.5?sw:sd,sh,abs(c)>.5?sd:sw,cl,m)};
- B(0,y,-.16,w,levels[levels.length-1]+.4,.03,col,1);for(const u of[-w/2,w/2])B(u,y,0,.04,levels[levels.length-1]+.4,.36,col,1);
- for(const h of levels){B(0,y+h,0,w,.03,.36,col,1);for(let u=-w/2+step/2+.03,i=0;u<w/2-step/3;u+=step,i++){const[a,b]=P(u,0);goods(a,y+h+.03,b,i+floor(h*7))}}
+function shelves(I,x,y,z,w,face,levels,step,goods,col=0x8a6a48,m=1){const s=sin(face),c=cos(face),P=(u,o)=>[x+u*c+o*s,z-u*s+o*c],B=(u,yy,o,sw,sh,sd,cl,mm)=>{const[a,b]=P(u,o);I.box(a,yy,b,abs(c)>.5?sw:sd,sh,abs(c)>.5?sd:sw,cl,mm)};
+ B(0,y,-.16,w,levels[levels.length-1]+.4,.03,col,m);for(const u of[-w/2,w/2])B(u,y,0,.04,levels[levels.length-1]+.4,.36,col,m);
+ for(const h of levels){B(0,y+h,0,w,.03,.36,col,m);for(let u=-w/2+step/2+.03,i=0;u<w/2-step/3;u+=step,i++){const[a,b]=P(u,0);goods(a,y+h+.03,b,i+floor(h*7))}}
  const[a,b]=P(-w/2,-.18),[e,f]=P(w/2,.18);wall(min(a,e),min(b,f),max(a,e),max(b,f),y,y+1.4)}
 const boxes=(I,cols,w,h,d)=>(x,y,z,i)=>{const hh=h*(.75+(i*37%10)/40);I.box(x,y,z,w,hh,d,pick(cols,i*3+1),15);I.box(x,y+hh*.35,z,w+.004,hh*.25,d+.004,0xf4ecd8,0)};
 const bottles=(I,cols,h,r)=>(x,y,z,i)=>bottle(I,x,y,z,pick(cols,i*5+2),h,r);

@@ -1107,7 +1107,7 @@ function farmRoads(E){
 }
 /* ---------- facilities: pads first, buildings after the ground is baked ---------- */
 const FAC={post:[-6,-6.6,0,6.5,5.8],motors:[62,19,PI,9,9],gas:[124,17,PI,9,8.5],grocery:[24,-5.8,0,5.6,4.8],
- school:[160,-108,0,44,27],hall:[-66,-88,0,7,6],park:[-44,19,PI,8,7]};
+ school:[160,-108,0,44,27],hall:[-66,-88,0,7,6],park:[-44,19,PI,8,7],konbini:[80,-11,0,12,10.5]};
 const farmhouses=[[-106,103,0],[62,103,0],[150,104,.1],[-34,133,PI],[76,163,0],[-108,170,.1],[150,163,PI],[20,206,0],[-52,61.5,PI]];
 function reserveTown(){
  reserve(PLAZA.x,PLAZA.z,0,PLAZA.hw,PLAZA.hd,0);
@@ -1204,13 +1204,15 @@ function buildFacilities(){
  for(const[u,t,c]of[[-6,'kei',0x3a5a48],[-3.4,'sedan',0xe8eae6],[5.2,'wagon',0x8a2a2a]]){const[x,z,a]=FAC.motors,X=x+u*cos(a)+5.6*sin(a),Z=z-u*sin(a)+5.6*cos(a);car(X,Z,a,t,c);const g=geoAt(X,Z);g.tube([X-1.1,0,Z-2.2],[X-1.1,.9,Z-2.2],.03,.03,0x555555,4);board(g,X-1.1,1.05,Z-2.2,.8,.45,TSG.price,PI)}
  at('gas',gasStation);
  at('school',school);
+ at('konbini',konbini);
+ {const[x,z]=FAC.konbini;for(const[u,ty,c]of[[-6.25,'kei',0xd8dcd8],[3.75,'wagon',0x2a3a5a]])car(x+u,z+4.6,PI,ty,c)}
  at('hall',g=>{block(g,11,3.3,7,0xd6cdb6,0x6a5a4c);for(const u of[-3.6,-1.2,3.6])win(g,u,.7,3.54,2,1.5);closedDoor(g,1.2,0,3.56,1.8,2.2);board(g,1.2,2.65,3.6,2.6,.45,TSG.hall,0,false)});
  at('park',g=>{asphalt(g,-7.8,-6.8,7.8,6.8,0x8d8a80);for(let u=-7;u<=7;u+=2.8)g.box(u,.035,-3.8,.08,.01,4,0xe8e6de,3);board(g,6.6,1.5,6.7,1.4,.8,TSG.parking,0,false);g.tube([6.6,0,6.7],[6.6,1.2,6.7],.04,.04,0x555555,4)});
  {const[x,z,a]=FAC.park;for(const[u,t]of[[-5.6,'kei'],[-2.8,'wagon'],[2.8,'sedan']]){car(x+u*cos(a)-3.8*sin(a),z-u*sin(a)-3.8*cos(a),a,t)}}
 }
 /* ---------- street furniture ---------- */
 let TSG;
-function townSigns(){TSG={post:sign(['〒 夏影郵便局'],380,46,'#d2552c','#fff',30),nats:sign(['お酒・食品　なつや'],400,40,'#2f5c46','#f4f0dc',28),motor:sign(['なつかげモータース'],500,50,'#f2f1ea','#1f3f80',40),price:sign(['軽 38万円'],120,66,'#fff','#c01820',24),
+function townSigns(){TSG={kbmain:sign(['なつマート'],420,56,'#f4f2ea','#1f3a7a',44),kbpole:sign(['食品・お酒・たばこ'],300,46,'#1f3a7a','#fff',28),kbhours:sign(['営業時間 7:00〜23:00'],300,66,'#f4f2ea','#1f3a7a',24),kbsale2:sign(['夏の','アイス','フェア'],120,150,'#f08a1e','#fff',30),kbsale:sign(['お買得'],120,48,'#c82820','#fff',30),kbbento:sign(['お弁当・おにぎり'],300,60,'#f08a1e','#fff',30),kbatm:sign(['ATM'],100,40,'#1f3a7a','#fff',28),kbice:sign(['アイスクリーム'],260,96,'#e8f4fa','#1f5a9a',32),post:sign(['〒 夏影郵便局'],380,46,'#d2552c','#fff',30),nats:sign(['お酒・食品　なつや'],400,40,'#2f5c46','#f4f0dc',28),motor:sign(['なつかげモータース'],500,50,'#f2f1ea','#1f3f80',40),price:sign(['軽 38万円'],120,66,'#fff','#c01820',24),
  gas:sign(['夏影給油所'],300,34,'#f0f0ea','#146a38',26),gsign:sign(['給油','灯油'],130,100,'#1f8a4a','#fff',36),school:sign(['夏影小学校'],44,130,'#3a342a','#e8dcc0',22,true),schoolH:sign(['夏影町立 夏影小学校'],420,56,'#f1ecdb','#3a2a1a',32),gym:sign(['体育館'],160,40,'#e4ded0','#3a342a',28),usagi:sign(['うさぎ小屋'],160,40,'#f2e8c8','#5a3a1a',26),hall:sign(['夏影町公民館'],260,44,'#e9dfc4','#2a221a',28),parking:sign(['月極駐車場','空あります'],180,100,'#f4f2ea','#1a3a7a',26),
  stop:sign(['止まれ'],110,44,'#c8201c','#fff',30),lim:sign(['30'],64,64,'#f4f4ee','#1a3a9a',38),bus:sign(['夏影','バス停'],90,90,'#f2e8c8','#8a2a1a',26),tel:sign(['電話 TELEPHONE'],220,30,'#e8e8e0','#1a6a3a',18),
  ad1:sign(['塩・たばこ'],70,180,'#2a5a8a','#f4f0e0',30,true),ad2:sign(['蚊取り線香'],60,180,'#d8b040','#8a1a10',28,true),
@@ -1568,6 +1570,56 @@ function school(g){
  for(const[x,z]of[[-40,23],[-33,23],[-10,23.5],[-2,23.5],[6,23.5],[14,23.5],[-41,-13],[-41,6],[40,-25],[40,4]])leafTree(g,x,z,1.75,(x+z)%2?0x4a7a30:0x3f6e2a);
  for(const[x,z]of[[-40,23],[-33,23],[-10,23.5],[-2,23.5],[6,23.5],[14,23.5],[-41,-13],[-41,6],[40,-25],[40,4]])circle(x,z,.3);
  act(-23,1.3,27.2,'校門の掲示',()=>panel('夏影町立 夏影小学校','夏休み中の水泳教室は\n八月十日まで。\n\nラジオ体操は毎朝六時半、校庭にて。'))}
+/* ---------- コンビニ「なつマート」(an invented chain): walk-in store with a car park facing the main road ---------- */
+const KB_N=0x1f3a7a,KB_O=0xf08a1e,KB_W=0xf4f2ea;
+function fitKonbini(I,{x1,zb,zf,y}){inSigns();
+ const packs=[0xd8382a,0xe8b020,0x2a68b8,0x3a8a48,0xf0e8d8,0xe86a9a,0xe87818,0x7a4a9a];
+ /* drinks along the back wall */
+ for(let i=0;i<5;i++)drinkCase(I,-x1+1.05+i*1.36,y,zb+.46,1.32);
+ /* two double-sided islands, low enough to look over */
+ for(const z of[zf-3,zf-4.8]){for(const[dz,face]of[[.18,0],[-.18,PI]])shelves(I,-1.5,y,z+dz,5,face,[.2,.55,.9],.2,boxes(I,[...packs.slice(face?3:0),...packs.slice(0,face?3:0)],.16,.22,.18),0xd8d8d0,15);
+  I.box(-1.5,y+1.32,z,5.1,.05,.76,KB_W,15);for(const u of[-4.05,1.05]){I.box(u,y,z,.06,1.34,.72,0xc9cdd0,15);board(I,u+(u<0?-.04:.04),y+1.05,z,.6,.24,TSG.kbsale,u<0?-PI/2:PI/2,false)}}
+ /* chilled case: lunch boxes and rice balls */
+ {const x=x1-.5,z=zb+2.2;I.box(x+.22,y,z,.12,1.85,3,0xeef2f4,15);for(const a of[-1.5,1.5])I.box(x,y,z+a,.6,1.85,.06,0xeef2f4,15);I.box(x,y,z,.62,.4,3,0x3a3e42,15);I.box(x-.05,y+1.85,z,.7,.16,3.06,KB_N,15);I.box(x-.2,y+1.8,z,.04,.03,2.9,0xe8f8ff,6);
+  for(const[h,d]of[[.4,0],[.86,.08],[1.3,.14]]){I.box(x+d*.5,y+h,z,.52-d,.025,2.94,0xc9cdd0,15);for(let i=0;i<12;i++){const v=z-1.36+i*.247,u=x-.06+d*.6;
+    if(h<1){I.box(u,y+h+.025,v,.26,.07,.2,0x2a2a2c,0);I.box(u,y+h+.095,v,.23,.02,.17,pick([0xf4f0e4,0xd8a030,0xb84a2a,0x5a8a3a],i+floor(h*9)),0)}
+    else{I.tri([u,y+h+.03,v-.085],[u,y+h+.03,v+.085],[u,y+h+.17,v],hex(0xf6f4ec),0);I.box(u-.006,y+h+.03,v,.008,.05,.07,0x1a2a1a,0)}}}
+  wall(x-.35,z-1.55,x+.35,z+1.55,y,y+1.9);board(I,x-.42,y+2.18,z,1.5,.3,TSG.kbbento,-PI/2,false);act(x-.5,y+1,z,'お弁当を見る',()=>panel('お弁当コーナー','おにぎり　百円\nから揚げ弁当　四百五十円\n冷やし中華　始めました'),2)}
+ /* counter with two tills, oden pot, hot snacks and the tobacco shelf behind */
+ {const x=x1-2.2,z=zf-2.1;I.box(x,y,z,.7,.9,3,0xe8e4da,15);I.box(x,y+.9,z,.78,.05,3.08,0xc9cdd0,15);wall(x-.35,z-1.5,x+.35,z+1.5,y,y+.95);I.box(x-.36,y+.5,z,.02,.16,3,KB_N,15);I.box(x-.362,y+.42,z,.02,.08,3,KB_O,15);
+  register(I,x,y+.95,z+.7);register(I,x,y+.95,z-.25);
+  I.box(x,y+.95,z-1.1,.5,.14,.62,0xb8bcc0,15);I.box(x,y+1.09,z-1.1,.44,.012,.56,0xb8862a,7);for(let k=0;k<9;k++)I.blob(x-.13+(k%3)*.13,y+1.11,z-1.28+floor(k/3)*.18,.05,.035,.05,pick([0xe8dcb8,0xc89858,0x8a6a48,0xf0e8d0],k),15,.2,6);
+  I.box(x,y+.95,z+1.22,.48,.04,.44,0xc9cdd0,15);I.box(x,y+1.36,z+1.22,.48,.04,.44,0xc9cdd0,15);for(const a of[-.22,.22])for(const b of[-.2,.2])I.box(x+a,y+.95,z+1.22+b,.02,.44,.02,0xc9cdd0,15);for(let k=0;k<6;k++)I.blob(x-.1+(k%2)*.2,y+1.05,z+1.08+floor(k/2)*.14,.07,.05,.06,0xd89030,15,.2,6);
+  shelves(I,x1-.32,y,z,2.4,-PI/2,[1,1.35,1.7],.11,boxes(I,[0xf4f2ea,0xc82820,0x1f3a7a,0x2a7a4a,0xd8b030],.06,.14,.09),0xb8bcc0,15);
+  act(x-.6,y+1.1,z,'レジで声をかける',()=>panel('なつマート','「いらっしゃいませー」\n\n肉まん　八十円\nおでん　一個七十円'),2.2)}
+ /* magazine rack under the front window */
+ {const u=-x1+2.1,z=zf-.42;I.box(u,y,z+.1,3.4,.62,.1,0xc9cdd0,15);for(const[h,d]of[[.34,-.08],[.74,.03]]){I.box(u,y+h,z+d,3.4,.03,.26,0xc9cdd0,15);for(let i=0;i<13;i++)I.box(u-1.56+i*.26,y+h+.03,z+d+.04,.22,.3,.03,pick(packs,i*3+floor(h*9)),0)}
+  wall(u-1.75,z-.22,u+1.75,z+.18,y,y+1.1);act(u,y+.9,z-.4,'雑誌を立ち読みする',()=>panel('雑誌コーナー','週刊漫画の最新号と、\n旅行雑誌「夏の高原へ」。\n\nゲーム雑誌は付録つき。'),2)}
+ /* cash machine, copier and ice-cream chest */
+ {const x=-x1+.45;I.box(x,y,zf-2,.6,1.45,.6,0xd8d8d2,15);I.box(x+.31,y+1,zf-2,.02,.3,.38,0x2a6a9a,6);I.box(x+.31,y+.78,zf-2,.14,.04,.4,0x55585c,15);board(I,x+.32,y+1.6,zf-2,.5,.2,TSG.kbatm,PI/2,false);
+  I.box(x,y,zf-2.9,.7,.95,.75,0xe8e8e2,15);I.box(x,y+.95,zf-2.9,.66,.07,.7,0x55585c,15);wall(x-.4,zf-3.35,x+.4,zf-1.65,y,y+1.4);
+  I.box(x+.15,y,zb+2.6,.85,.78,1.6,0xf2f6f8,15);I.box(x+.15,y+.78,zb+2.6,.75,.015,1.5,0x8ac8e0,7);board(I,x+.59,y+.45,zb+2.6,.9,.34,TSG.kbice,PI/2,false);wall(x-.3,zb+1.75,x+.6,zb+3.45,y,y+.85)}}
+function konbini(g){const x1=6.2,zb=-9.5,zf=-2,y=.16,H=3.3,mid=(zb+zf)/2;
+ g.box(0,-.25,.05,23.6,.28,20.7,0x34363a,15);
+ g.box(0,-1,mid,2*x1+.1,1.14,zf-zb+.1,0x9a968a,3);
+ shell(g,{x1,zb,zf,y,H:H-y,out:0xe6e2d8,floor:0xd8d6cc,trim:0xc9cdd0,baseM:15});furnish(I=>fitKonbini(I,{x1:x1-.14,zb:zb+.14,zf,y}));
+ /* flat roof, parapet, coolers */
+ g.box(0,H,mid,2*x1+.3,.18,zf-zb+.3,0x8f8c84,3);for(const u of[-3.5,2.5])g.box(u,H+.18,mid-1.5,1.6,.7,1,0xd0d2cc,15);
+ /* the sign band with its stripes, round three sides */
+ g.box(0,H-.55,zf+.08,2*x1+.34,1.05,.14,KB_W,15);g.box(0,H-.5,zf+.17,2*x1+.36,.16,.04,KB_O,8);g.box(0,H-.34,zf+.17,2*x1+.36,.09,.04,KB_N,15);
+ for(const s of[-1,1]){const x=s*(x1+.08);g.box(x,H-.55,mid,.14,1.05,zf-zb+.2,KB_W,15);g.box(x+s*.09,H-.5,mid,.04,.16,zf-zb+.22,KB_O,8);g.box(x+s*.09,H-.34,mid,.04,.09,zf-zb+.22,KB_N,15)}
+ board(g,0,H+.12,zf+.17,5.2,.66,TSG.kbmain,0,false);
+ board(g,-3.6,1.95,zf+.02,1.5,.34,TSG.kbhours,0,false);board(g,3.4,1.5,zf+.02,.9,1.1,TSG.kbsale2,0,false);
+ g.box(0,.02,zf+.75,3,.15,1.3,0xb4b2a8,3);
+ /* bins, a green public phone and an umbrella stand by the door */
+ [0x3a6ab8,0x8a8e92,0x3a8a48].forEach((c,i)=>{const u=-5.5+i*.62;solid(g,u,0,zf+.45,.56,1.05,.5,c,15);g.box(u,.8,zf+.71,.3,.12,.02,0x222222,0)});
+ solid(g,5.4,0,zf+.4,.6,1,.45,0xc9cdd0,15);g.box(5.4,1,zf+.4,.46,.34,.36,0x2a8a58,15);g.box(5.22,1.08,zf+.6,.07,.24,.07,0x1a5a38,15);act(5.4,1.2,zf+.9,'公衆電話',()=>panel('緑の公衆電話','テレホンカードが\n一枚、置き忘れられている。\n残り三度数。'),2);
+ /* parking bays, wheel stops, a few cars */
+ for(let u=-10;u<=10;u+=2.5)g.box(u,.035,4.2,.09,.01,4.4,0xe8e6de,3);
+ for(let u=-8.75;u<=9;u+=2.5){g.box(u,.03,2.4,1.6,.13,.2,0xb8b4a8,3)}
+ /* tall sign at the road */
+ g.tube([10.6,0,9.4],[10.6,5.2,9.4],.16,.16,0xc9cdd0,15,10);circle(10.6,9.4,.22);g.box(10.6,5.2,9.4,2.7,1.5,.34,KB_W,15);
+ for(const s of[-1,1]){const z=9.4+s*.19,a=s>0?0:PI;board(g,10.6,6.1,z,2.5,.6,TSG.kbmain,a,false);board(g,10.6,5.55,z,2.2,.34,TSG.kbpole,a,false);g.box(10.6,6.46,z,2.7,.1,.03,KB_O,8);g.box(10.6,5.28,z,2.7,.08,.03,KB_N,15)}}
 /* ---------- walk-in shops: a hollow ground floor plus furnishings that are only drawn close by ---------- */
 const interiors=[],roomQueue=[];
 /* material +40 tells the shader the surface is indoors: it gets fill light from the ceiling lamps */
@@ -1575,11 +1627,11 @@ class Inner extends Geo{vert(p,n,c,u,w,m){super.vert(p,n,c,u,w,m+40)}}
 const furnish=fn=>roomQueue.push({f:{...F},fn});
 function buildInteriors(){const keep=seed;for(const q of roomQueue){F=q.f;const g=new Inner();q.fn(g);F=null;if(g.v.length){const m=g.mesh();interiors.push(m)}}roomQueue.length=0;seed=keep}
 /* walls, open shop front and floor (part of the town mesh, with collision); inner faces and ceiling go with the furnishings */
-function shell(g,{x1,zb,zf,y,H,door=1.35,out,inside=0xe9e2cf,floor=0x8d8a82,fm=0,trim=0xc9cdd0}){const t=.14,d=zf-zb,mid=(zf+zb)/2;
+function shell(g,{x1,zb,zf,y,H,door=1.35,out,inside=0xe9e2cf,floor=0x8d8a82,fm=0,trim=0xc9cdd0,baseM=11}){const t=.14,d=zf-zb,mid=(zf+zb)/2;
  g.box(0,y-.12,mid,2*x1,.12,d,floor,fm);floorBox(-x1,zb,x1,zf+.06,y);
  for(const s of[-1,1])solid(g,s*(x1-t/2),y,mid,t,H,d,out,15);solid(g,0,y,zb+t/2,2*x1,H,t,out,15);
  for(const s of[-1,1]){const a=s*door,b=s*x1,c=(a+b)/2,w=abs(b-a);
-  g.box(c,y,zf-.05,w,.62,.1,0x7a6a5a,11);wall(min(a,b),zf-.14,max(a,b),zf+.04,y,y+H);
+  g.box(c,y,zf-.05,w,.62,.1,baseM==11?0x7a6a5a:0x8a8e94,baseM);wall(min(a,b),zf-.14,max(a,b),zf+.04,y,y+H);
   const n=max(1,Math.round(w/1.1));for(let i=0;i<=n;i++)g.box(a+(b-a)*i/n,y+.62,zf-.04,.055,1.7,.06,trim,15);for(const h of[.62,1.75])g.box(c,y+h,zf-.04,w,.05,.065,trim,15)}
  g.box(0,y+2.3,zf-.05,2*x1,H-2.3,.1,out,15);for(const s of[-1,1])g.box(s*door,y,zf-.04,.09,2.3,.12,trim,15);g.box(0,y-.02,zf,2*door,.03,.12,0x6a6c68,15);
  furnish(I=>{I.box(0,y,mid,2*x1-2*t,.008,d-t,floor,fm);I.box(0,y+H-.04,mid,2*x1,.03,d,0xf0ecdc,0);
@@ -1600,9 +1652,9 @@ const stool=(I,x,y,z,col=0xb82a20,face=0)=>{I.tube([x,y,z],[x,y+.44,z],.035,.035
 const chair=(I,x,y,z,face)=>{const s=cos(face)>0?1:-1;I.box(x,y+.42,z,.4,.05,.4,0x8a5a30,1);for(const a of[-.16,.16])for(const b of[-.16,.16])I.box(x+a,y,z+b,.04,.42,.04,0x5a4028,1);I.box(x,y+.47,z+s*.18,.4,.45,.04,0x8a5a30,1);act(x,y+.8,z,'座る',sitAt(x,y,z,face),1.7)};
 function bottle(I,x,y,z,col,h=.28,r=.045){I.tube([x,y,z],[x,y+h*.65,z],r,r,col,15,6);I.tube([x,y+h*.65,z],[x,y+h,z],r*.8,r*.35,col,15,6);I.tube([x,y+h*.2,z],[x,y+h*.45,z],r*1.04,r*1.04,0xf0e8d0,0,6)}
 /* a shelf unit against a wall: face is the direction it opens to (0:+z, PI/2:+x, -PI/2:-x); goods(x,y,z) puts one item */
-function shelves(I,x,y,z,w,face,levels,step,goods,col=0x8a6a48){const s=sin(face),c=cos(face),P=(u,o)=>[x+u*c+o*s,z-u*s+o*c],B=(u,yy,o,sw,sh,sd,cl,m)=>{const[a,b]=P(u,o);I.box(a,yy,b,abs(c)>.5?sw:sd,sh,abs(c)>.5?sd:sw,cl,m)};
- B(0,y,-.16,w,levels[levels.length-1]+.4,.03,col,1);for(const u of[-w/2,w/2])B(u,y,0,.04,levels[levels.length-1]+.4,.36,col,1);
- for(const h of levels){B(0,y+h,0,w,.03,.36,col,1);for(let u=-w/2+step/2+.03,i=0;u<w/2-step/3;u+=step,i++){const[a,b]=P(u,0);goods(a,y+h+.03,b,i+floor(h*7))}}
+function shelves(I,x,y,z,w,face,levels,step,goods,col=0x8a6a48,m=1){const s=sin(face),c=cos(face),P=(u,o)=>[x+u*c+o*s,z-u*s+o*c],B=(u,yy,o,sw,sh,sd,cl,mm)=>{const[a,b]=P(u,o);I.box(a,yy,b,abs(c)>.5?sw:sd,sh,abs(c)>.5?sd:sw,cl,mm)};
+ B(0,y,-.16,w,levels[levels.length-1]+.4,.03,col,m);for(const u of[-w/2,w/2])B(u,y,0,.04,levels[levels.length-1]+.4,.36,col,m);
+ for(const h of levels){B(0,y+h,0,w,.03,.36,col,m);for(let u=-w/2+step/2+.03,i=0;u<w/2-step/3;u+=step,i++){const[a,b]=P(u,0);goods(a,y+h+.03,b,i+floor(h*7))}}
  const[a,b]=P(-w/2,-.18),[e,f]=P(w/2,.18);wall(min(a,e),min(b,f),max(a,e),max(b,f),y,y+1.4)}
 const boxes=(I,cols,w,h,d)=>(x,y,z,i)=>{const hh=h*(.75+(i*37%10)/40);I.box(x,y,z,w,hh,d,pick(cols,i*3+1),15);I.box(x,y+hh*.35,z,w+.004,hh*.25,d+.004,0xf4ecd8,0)};
 const bottles=(I,cols,h,r)=>(x,y,z,i)=>bottle(I,x,y,z,pick(cols,i*5+2),h,r);

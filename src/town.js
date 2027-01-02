@@ -35,7 +35,7 @@ function farmRoads(E){
 }
 /* ---------- facilities: pads first, buildings after the ground is baked ---------- */
 const FAC={post:[-6,-6.6,0,6.5,5.8],motors:[62,19,PI,9,9],gas:[124,17,PI,9,8.5],grocery:[24,-5.8,0,5.6,4.8],
- school:[160,-108,0,44,27],hall:[-66,-88,0,7,6],park:[-44,19,PI,8,7]};
+ school:[160,-108,0,44,27],hall:[-66,-88,0,7,6],park:[-44,19,PI,8,7],konbini:[80,-11,0,12,10.5]};
 const farmhouses=[[-106,103,0],[62,103,0],[150,104,.1],[-34,133,PI],[76,163,0],[-108,170,.1],[150,163,PI],[20,206,0],[-52,61.5,PI]];
 function reserveTown(){
  reserve(PLAZA.x,PLAZA.z,0,PLAZA.hw,PLAZA.hd,0);
@@ -132,13 +132,15 @@ function buildFacilities(){
  for(const[u,t,c]of[[-6,'kei',0x3a5a48],[-3.4,'sedan',0xe8eae6],[5.2,'wagon',0x8a2a2a]]){const[x,z,a]=FAC.motors,X=x+u*cos(a)+5.6*sin(a),Z=z-u*sin(a)+5.6*cos(a);car(X,Z,a,t,c);const g=geoAt(X,Z);g.tube([X-1.1,0,Z-2.2],[X-1.1,.9,Z-2.2],.03,.03,0x555555,4);board(g,X-1.1,1.05,Z-2.2,.8,.45,TSG.price,PI)}
  at('gas',gasStation);
  at('school',school);
+ at('konbini',konbini);
+ {const[x,z]=FAC.konbini;for(const[u,ty,c]of[[-6.25,'kei',0xd8dcd8],[3.75,'wagon',0x2a3a5a]])car(x+u,z+4.6,PI,ty,c)}
  at('hall',g=>{block(g,11,3.3,7,0xd6cdb6,0x6a5a4c);for(const u of[-3.6,-1.2,3.6])win(g,u,.7,3.54,2,1.5);closedDoor(g,1.2,0,3.56,1.8,2.2);board(g,1.2,2.65,3.6,2.6,.45,TSG.hall,0,false)});
  at('park',g=>{asphalt(g,-7.8,-6.8,7.8,6.8,0x8d8a80);for(let u=-7;u<=7;u+=2.8)g.box(u,.035,-3.8,.08,.01,4,0xe8e6de,3);board(g,6.6,1.5,6.7,1.4,.8,TSG.parking,0,false);g.tube([6.6,0,6.7],[6.6,1.2,6.7],.04,.04,0x555555,4)});
  {const[x,z,a]=FAC.park;for(const[u,t]of[[-5.6,'kei'],[-2.8,'wagon'],[2.8,'sedan']]){car(x+u*cos(a)-3.8*sin(a),z-u*sin(a)-3.8*cos(a),a,t)}}
 }
 /* ---------- street furniture ---------- */
 let TSG;
-function townSigns(){TSG={post:sign(['〒 夏影郵便局'],380,46,'#d2552c','#fff',30),nats:sign(['お酒・食品　なつや'],400,40,'#2f5c46','#f4f0dc',28),motor:sign(['なつかげモータース'],500,50,'#f2f1ea','#1f3f80',40),price:sign(['軽 38万円'],120,66,'#fff','#c01820',24),
+function townSigns(){TSG={kbmain:sign(['なつマート'],420,56,'#f4f2ea','#1f3a7a',44),kbpole:sign(['食品・お酒・たばこ'],300,46,'#1f3a7a','#fff',28),kbhours:sign(['営業時間 7:00〜23:00'],300,66,'#f4f2ea','#1f3a7a',24),kbsale2:sign(['夏の','アイス','フェア'],120,150,'#f08a1e','#fff',30),kbsale:sign(['お買得'],120,48,'#c82820','#fff',30),kbbento:sign(['お弁当・おにぎり'],300,60,'#f08a1e','#fff',30),kbatm:sign(['ATM'],100,40,'#1f3a7a','#fff',28),kbice:sign(['アイスクリーム'],260,96,'#e8f4fa','#1f5a9a',32),post:sign(['〒 夏影郵便局'],380,46,'#d2552c','#fff',30),nats:sign(['お酒・食品　なつや'],400,40,'#2f5c46','#f4f0dc',28),motor:sign(['なつかげモータース'],500,50,'#f2f1ea','#1f3f80',40),price:sign(['軽 38万円'],120,66,'#fff','#c01820',24),
  gas:sign(['夏影給油所'],300,34,'#f0f0ea','#146a38',26),gsign:sign(['給油','灯油'],130,100,'#1f8a4a','#fff',36),school:sign(['夏影小学校'],44,130,'#3a342a','#e8dcc0',22,true),schoolH:sign(['夏影町立 夏影小学校'],420,56,'#f1ecdb','#3a2a1a',32),gym:sign(['体育館'],160,40,'#e4ded0','#3a342a',28),usagi:sign(['うさぎ小屋'],160,40,'#f2e8c8','#5a3a1a',26),hall:sign(['夏影町公民館'],260,44,'#e9dfc4','#2a221a',28),parking:sign(['月極駐車場','空あります'],180,100,'#f4f2ea','#1a3a7a',26),
  stop:sign(['止まれ'],110,44,'#c8201c','#fff',30),lim:sign(['30'],64,64,'#f4f4ee','#1a3a9a',38),bus:sign(['夏影','バス停'],90,90,'#f2e8c8','#8a2a1a',26),tel:sign(['電話 TELEPHONE'],220,30,'#e8e8e0','#1a6a3a',18),
  ad1:sign(['塩・たばこ'],70,180,'#2a5a8a','#f4f0e0',30,true),ad2:sign(['蚊取り線香'],60,180,'#d8b040','#8a1a10',28,true),
