@@ -281,13 +281,18 @@ function infoSign(x,z,a,uv,w,h,title,text){const g=geoAt(x,z),y=ground(x,z),c=co
 
 /* ---------- roads: surface, ditches, guard rails, retaining walls ---------- */
 function buildRoads(){
+ /* where two roads overlap, the lesser one (earth under asphalt, narrow under wide) is tucked just below the other */
+ const rank=(r,i)=>(r.kind=='a'?1000:0)+r.w*10-i*.001,ranks=new Map(roads.map((r,i)=>[r,[rank(r,i),.07+(i%7)*.004]]));
+ const overCap=(x,z,r)=>{const list=segHash.get((floor(x/16)+64)*1000+floor(z/16)+64);let cap=null;if(list){const me=ranks.get(r)[0],jit=1+(noise(x*.06,z*.06)-.5)*.28;for(const s of list){if(s.r===r)continue;const[k,lift]=ranks.get(s.r);if(k<=me)continue;const[d,t]=segDist(x,z,s.a,s.b);if(d>s.r.w/2*jit)continue;const y=max(lerp(s.a[2],s.b[2],t),ground(x,z))+lift-.02;if(cap==null||y<cap)cap=y}}return cap};
  const z_town=a=>a[1]<-10&&a[0]>-150&&a[0]<235;
  roads.forEach((r,ri)=>{const P=r.pts,w=r.w,m=r.opt.profile||r.opt.stair?3:r.kind=='a'?9:16,C=hex(r.kind=='a'?(r.w>4?0x3c3e42:0x4e4f52):r.kind=='g'?0x8c7a5c:0x7a6448);let along=0;
   const nrm=i=>{const a=P[max(0,i-1)],b=P[min(P.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=hypot(dx,dz)||1;return[-dz/l,dx/l]};
   const wid=i=>w/2*(1+(noise(P[i][0]*.06,P[i][1]*.06)-.5)*.28);
   for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],na=nrm(i),nb=nrm(i+1),wa=wid(i),wb=wid(i+1),g=geoAt(a[0],a[1]),len=hypot(b[0]-a[0],b[1]-a[1]),lift=.07+(ri%7)*.004;
-   const V=(p,n,o,up=lift)=>{const x=p[0]+n[0]*o,z=p[1]+n[1]*o;return[x,max(p[2],ground(x,z))+up,z]};
-   for(const[u0,u1]of[[-1,-.5],[-.5,0],[0,.5],[.5,1]])g.quad(V(a,na,wa*u0),V(a,na,wa*u1),V(b,nb,wb*u1),V(b,nb,wb*u0),C,m,[[u0,along],[u1,along],[u1,along+len],[u0,along+len]]);
+   const V=(p,n,o,up=lift)=>{const x=p[0]+n[0]*o,z=p[1]+n[1]*o,y=max(p[2],ground(x,z))+up,cap=overCap(x,z,r);return[x,cap==null?y:min(y,cap+(up-lift)),z]};
+   {const mix3=t=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)],meets=[0,.5,1].some(t=>{const p=mix3(t);return[-1,-.5,0,.5,1].some(u=>overCap(p[0]+na[0]*wa*u,p[1]+na[1]*wa*u,r)!=null)}),K=meets?6:1;
+    for(let k=0;k<K;k++){const t0=k/K,t1=(k+1)/K,p=mix3(t0),q=mix3(t1),n0=[lerp(na[0],nb[0],t0),lerp(na[1],nb[1],t0)],n1=[lerp(na[0],nb[0],t1),lerp(na[1],nb[1],t1)],w0=lerp(wa,wb,t0),w1=lerp(wa,wb,t1),v0=along+len*t0,v1=along+len*t1;
+     for(const[u0,u1]of[[-1,-.5],[-.5,0],[0,.5],[.5,1]])g.quad(V(p,n0,w0*u0),V(p,n0,w0*u1),V(q,n1,w1*u1),V(q,n1,w1*u0),C,m,[[u0,v0],[u1,v0],[u1,v1],[u0,v1]])}}
    if(r.opt.line)for(const s of[-1,1])g.quad(V(a,na,s*(wa-.35),lift+.012),V(a,na,s*(wa-.23),lift+.012),V(b,nb,s*(wb-.23),lift+.012),V(b,nb,s*(wb-.35),lift+.012),[.7,.69,.62],3);
    if(r.w>5.5){if(floor(along/5)!=floor((along+len)/5)||along%5<2.6)g.quad(V(a,na,-.07,lift+.014),V(a,na,.07,lift+.014),V(b,nb,.07,lift+.014),V(b,nb,-.07,lift+.014),[.74,.73,.66],3);
     /* pavement through the shopping street */

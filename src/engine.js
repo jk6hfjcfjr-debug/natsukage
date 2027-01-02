@@ -148,13 +148,18 @@ else if(m==8){glow=uNight;}
 else if(m==9){ /* asphalt: aggregate, wheel wear, cracks, repairs */
  tx=texture(uTex,vec3(vW.xz*.55,0.));vec3 t2=texture(uTex,vec3(vW.xz*.071,0.)).rgb;c*=mix(vec3(1),tx.rgb*2.,.85)*mix(vec3(1),t2*2.,.35);hgt=tx.a;n=normalize(n+tn(vW.xz*.55,0.,.7)*near);
  float wheel=smoothstep(.22,0.,abs(abs(vU.x)-.48));c*=1.+wheel*.16*(.5+fb(vec2(vU.y*.2,vU.x)));
- vec2 pc=vec2(vU.y*.14,vU.x*1.3+2.);float patchv=step(.83,h21(floor(pc)))*step(abs(fract(pc.x)-.5),.3)*step(abs(fract(pc.y)-.5),.38);c=mix(c,c*.6,patchv);
+ vec2 pc=vec2(vU.y*.14,vU.x*1.3+2.);float patchv=step(.83,h21(floor(pc)))*step(abs(fract(pc.x)-.5),.3)*step(abs(fract(pc.y)-.5),.38);c=mix(c,c*.86,patchv);
  float cr=fb(vW.xz*.75+fb(vW.xz*2.6)*.6);float crack=smoothstep(.012,0.,abs(cr-.5))*smoothstep(.42,.65,fb(vW.xz*.09+4.));c*=1.-.55*crack*near;hgt-=crack*.6;
  float edge=smoothstep(.72,1.,abs(vU.x)+(fb(vW.xz*1.7)-.5)*.4);c=mix(c,vec3(.2,.17,.11)*tx.rgb*2.,edge*.7);
  c=mix(c,vec3(.12,.17,.05),edge*smoothstep(.6,.75,fb(vW.xz*3.1)));spec=.12+.2*wheel;gloss=18.;}
-else if(m==16){ /* gravel / earth track with a grassy crown */
- tx=texture(uTex,vec3(vW.xz*.42,1.));c*=tx.rgb*2.*(.75+.5*fb(vW.xz*.11));hgt=tx.a;n=normalize(n+tn(vW.xz*.42,1.,1.4)*near);ao=.75+.25*tx.a;
- float mid=smoothstep(.3,.05,abs(vU.x))+smoothstep(.75,1.,abs(vU.x));float g=smoothstep(.35,.65,mid*(.5+fb(vW.xz*.6)));vec4 gg=texture(uTex,vec3(vW.xz*.45,2.));c=mix(c,vec3(.17,.27,.07)*gg.rgb*2.,g);}
+else if(m==16){ /* earth track: one band of trodden soil, ragged grassy edges */
+ vec2 q=vW.xz;vec4 s1=texture(uTex,vec3(q*.47,1.)),s2=texture(uTex,vec3(mat2(.8,.6,-.6,.8)*q*1.37,1.));
+ float big=fb(q*.23+5.),mid=fb(q*1.1),grit=ns(q*19.)*near+.5*(1.-near);
+ vec3 soil=mix(vec3(.235,.175,.112),vec3(.39,.31,.21),smoothstep(.3,.72,big));
+ soil*=(.72+.56*mid)*mix(vec3(1),s1.rgb*2.,.42)*(.84+.32*grit);
+ soil=mix(soil,vec3(.44,.38,.29)*(.8+.4*ns(q*7.)),smoothstep(.72,.95,s2.a)*.5*near);
+ float g=smoothstep(.62,.98,abs(vU.x)+(fb(q*1.7)-.5)*.7+(ns(q*6.)-.5)*.2);g*=1.-smoothstep(.15,.6,texture(uBare,(q-vec2(-256.,-288.))/576.).r);vec4 gg=texture(uTex,vec3(q*.45,2.));
+ c=mix(soil,vec3(.17,.27,.07)*gg.rgb*2.,g);hgt=mix(s1.a*.5+s2.a*.5,gg.a,g);ao=.86+.14*s1.a;n=normalize(n+tn(q*.47,1.,1.3)*near);}
 else if(m==13){vec4 t=texture(uAtlas,vU);c=pow(t.rgb,vec3(1.8))*vC;}
 else if(m>=20&&m<=22){tx=texture(uTex,vec3(vU,float(m-11)));c*=tx.rgb*2.;c*=(.82+.36*ns(vW.xz*.9+vW.y*.7))*vec3(.7,.74,.7);}
 else if(m==23){c*=texture(uTex,vec3(vU,12.)).rgb*2.;spec=.6;gloss=40.;}
