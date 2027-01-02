@@ -94,7 +94,7 @@ if(m>=20&&m<=23){float a=texture(uTex,vec3(vU,float(m-11)),-.6).a;if(a<.36)disca
 if(uDepthOnly>.5){o=vec4(1);return;}
 if(uClip>.5&&vW.y<-.02)discard;
 vec3 n=normalize(vN);vec3 V=normalize(uCam-vW);bool leafy=(m>=20&&m<=22)||m==12||m==14;if((leafy||m==29||m==3)&&dot(n,V)<0.)n=-n;
-vec3 c=vC;float spec=0.,gloss=20.,glow=0.,ao=1.,bump=0.,hgt=0.,forest=0.;
+vec3 c=vC;float spec=0.,gloss=20.,glow=0.,ao=1.,bump=0.,hgt=0.,forest=0.,muddy=0.;
 vec3 an=abs(n);vec2 pw=an.y>.6?vW.xz:(an.x>an.z?vW.zy:vW.xy);
 float dist=length(uCam-vW),near=1.-smoothstep(25.,90.,dist);
 vec4 tx=vec4(.5);int L=-1;float sc=1.;
@@ -108,7 +108,7 @@ else if(m==3){c*=1.-.3*smoothstep(.55,.8,fb(vec2(pw.x*2.3,pw.y*.25)));}
 else if(m==4){float r=smoothstep(.48,.7,fb(pw*2.1));c=mix(c,vec3(.34,.16,.07)*tx.r*2.,r*.75);spec=.5*(1.-r);gloss=40.;}
 else if(m==5){
  vec4 g1=texture(uTex,vec3(vW.xz*.36,2.)),g2=texture(uTex,vec3(mat2(.8,.6,-.6,.8)*vW.xz*.067,2.));float mac=fb(vW.xz*.035),mac2=fb(vW.xz*.009+7.);
- forest=vU.y;
+ forest=max(vU.y,0.);float mud=smoothstep(.25,.75,-vU.y);
  c*=vec3(.93,.9,.95)*mix(vec3(1),g1.rgb*2.,.75)*mix(vec3(1),g2.rgb*2.,.6)*(.7+.6*mac);c=mix(c,c*vec3(1.1,1.02,.8),smoothstep(.5,.72,mac2)*(1.-forest));
  float dw=clamp(vU.x+smoothstep(.6,.74,fb(vW.xz*.23))*.8+forest*.55,0.,1.);
  vec4 dt=texture(uTex,vec3(vW.xz*.4,1.));dw=smoothstep(.35,.65,dw+(dt.a-g1.a)*.35);
@@ -125,6 +125,14 @@ else if(m==5){
   soil=mix(soil,vec3(.2,.19,.07),smoothstep(.6,.78,fb(q*2.3+17.))*(1.-smoothstep(.55,.95,bare))*.8); /* moss and seedlings at the fringe */
   float m1=smoothstep(.12,.7,bare+(mid-.5)*.5);
   c=mix(c,soil,m1);hgt=mix(hgt,s1.a*.5+s2.a*.5,m1);ao=mix(ao,.86+.14*s1.a,m1);n=normalize(n+(tn(q*.47,1.,1.5)+tn(mat2(.8,.6,-.6,.8)*q*1.37,1.,.8))*near*m1);bump=mix(bump,.02,m1);}
+ /* planted paddies: dark, soft mud with clods, furrows and a wet sheen */
+ if(mud>.01){vec2 q=vW.xz;vec4 s1=texture(uTex,vec3(q*.62,1.)),s2=texture(uTex,vec3(mat2(.8,.6,-.6,.8)*q*1.9,1.));
+  float big=fb(q*.35+41.),clod=fb(q*2.6+fb(q*1.3)),low=smoothstep(.56,.36,fb(q*.9+13.)+(clod-.5)*.5);
+  vec3 soil=mix(vec3(.105,.07,.04),vec3(.2,.14,.08),smoothstep(.3,.7,big));
+  soil*=(.6+.8*clod)*mix(vec3(1),s1.rgb*2.,.4)*(.85+.3*s2.a);soil*=1.-.38*low;
+  c=mix(c,soil,mud);hgt=mix(hgt,mix(clod*.8+s1.a*.35,.3,low),mud);ao=mix(ao,.72+.35*clod,mud);
+  n=normalize(mix(n,normalize(vN+(tn(q*.62,1.,1.6)+tn(mat2(.8,.6,-.6,.8)*q*1.9,1.,.9))*(1.-low*.85)*near),mud));
+  bump=mix(bump,.05*(1.-low),mud);muddy=mud*low;spec=mix(spec,.16+.75*low,mud);gloss=mix(gloss,16.+80.*low,mud);}
  float rk=smoothstep(.72,.52,n.y+(fb(vW.xz*.13)-.5)*.25);
  if(rk>0.){vec4 r1=texture(uTex,vec3((an.x>an.z?vW.zy:vW.xy)*.09,6.));c=mix(c,mix(vec3(.19,.16,.11),vec3(.09,.15,.05),smoothstep(.35,.65,fb(vW.xz*.4)))*r1.rgb*2.,rk);hgt=mix(hgt,r1.a,rk);bump=.1*rk;}}
 else if(m==29){ /* dry stone wall: uv = metres along, height */
@@ -177,6 +185,8 @@ vec3 col=c*(uSunCol*nl*sh*1.45+amb*.82*ao);
 for(int i=0;i<4;i++){vec3 l=uLamp[i].xyz-vW;float d=length(l);col+=c*vec3(1.,.66,.34)*uLamp[i].w*max(dot(n,l/d),.15)/(1.+d*d*.12);}
 if(indoor)col+=c*mix(vec3(.2,.185,.16),vec3(.46,.35,.22),uNight)*(.8+.2*max(n.y,0.)+.16*abs(n.z));
 vec3 H=normalize(uSun+V);col+=uSunCol*sh*pow(max(dot(n,H),0.),gloss)*(spec*(.5+tx.r)+wet*.45);
+/* standing film of water in the hollows of the mud mirrors a little sky */
+if(muddy>0.){vec3 r=reflect(-V,n);col=mix(col,skyBase(normalize(vec3(r.x,abs(r.y),r.z))),muddy*(.05+.5*pow(1.-max(dot(n,V),0.),4.)));}
 if(wet>0.){vec3 r=reflect(-V,n);float fr=.04+.96*pow(1.-max(dot(n,V),0.),4.);col=mix(col,skyBase(normalize(vec3(r.x,abs(r.y),r.z))),clamp(puddle*(.25+fr)+wet*fr*.2,0.,.85));}
 col=mix(col,vec3(1.3,.82,.4)*(m==8?1.6:.8),glow);
 if(m==6)col=mix(col,c*1.15,.45+.45*uNight);

@@ -346,8 +346,8 @@ function buildPaddies(){
  for(let j=0;j<nz;j++){const z=z0+j*s,near={pads:pads.filter(p=>abs(p.z-z)<34),foot:footprints.filter(f=>abs(f.z-z)<34)};
   for(let i=0;i<nx;i++){const q=fieldSample(x0+i*s,z,near);if(q){Q[j*nx+i]=q;FD.a[j*nx+i]=q.d;FD.t[j*nx+i]=q.t}}}
  const rise=d=>1-smooth(.5,1,d),tint=id=>.86+.28*(((id*7919)%97+97)%97)/97;
- const vert=(g,p)=>{const k=rise(p.d),t=tint(p.id),crest=smooth(.3,.9,k),K=p.t==1?[.2,.14,.085]:p.t==2?[.2,.23,.075]:[.045,.055,.03],c=[lerp(K[0]*t,.17,k),lerp(K[1]*t,.165,k),lerp(K[2],.055,k)];g.vert([p.x,p.L+.24*k,p.z],[0,1,0],c,max(crest*(.3+.35*noise(p.x*.4,p.z*.4)),p.t==1?.85*(1-k):0),0,5)};
- for(let j=0;j<nz-1;j++){let run=null;const z=z0+j*s,flush=()=>{if(!run)return;const g=geoAt(run.x,z),P=(x,zz)=>({x,z:zz,d:2,L:run.L,id:run.id,t:run.t});const q=[P(run.x,z),P(run.x,z+s),P(run.x1,z+s),P(run.x1,z)];for(const i of[0,1,3,1,2,3])vert(g,q[i]);if(!run.t)flood(q[0],q[1],q[2],q[3],run.L);run=null};
+ const vert=(g,p)=>{const k=rise(p.d),t=tint(p.id),crest=smooth(.3,.9,k),K=p.t==1?[.2,.14,.085]:p.t==2?[.2,.23,.075]:[.045,.055,.03],c=[lerp(K[0]*t,.17,k),lerp(K[1]*t,.165,k),lerp(K[2],.055,k)];g.vert([p.x,p.L+.24*k,p.z],[0,1,0],c,max(crest*(.3+.35*noise(p.x*.4,p.z*.4)),p.t==1?.85*(1-k):0),p.t?0:k-1,5)}/* a negative second value marks paddy mud */;
+ for(let j=0;j<nz-1;j++){let run=null;const z=z0+j*s,flush=()=>{if(!run)return;const g=geoAt(run.x,z),P=(x,zz)=>({x,z:zz,d:2,L:run.L,id:run.id,t:run.t});const q=[P(run.x,z),P(run.x,z+s),P(run.x1,z+s),P(run.x1,z)];for(const i of[0,1,3,1,2,3])vert(g,q[i]);run=null};
   for(let i=0;i<nx-1;i++){const x=x0+i*s,ids=[j*nx+i,(j+1)*nx+i,(j+1)*nx+i+1,j*nx+i+1],q=ids.map(k=>Q[k]);
    if(q.some(v=>!v)){flush();continue}
    const L=q[0].L,same=q.every(v=>v.L==L);
@@ -357,8 +357,6 @@ function buildPaddies(){
    for(const tri of[[0,1,3],[1,2,3]]){const T=tri.map(k=>P[k]),poly=[],cut=[];
     for(let k=0;k<3;k++){const a=T[k],b=T[(k+1)%3];if(a.d>=0)poly.push(a);if((a.d>=0)!=(b.d>=0)){const t=a.d/(a.d-b.d),m={x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),d:0,L,id:a.id,t:a.t};poly.push(m);cut.push(m)}}
     if(poly.length<3)continue;const g=geoAt(x,z);for(let k=1;k<poly.length-1;k++)for(const v of[poly[0],poly[k],poly[k+1]])vert(g,v);
-    if(!T[0].t){const wet=[];for(let k=0;k<3;k++){const a=T[k],b=T[(k+1)%3],da=a.d-.8,db=b.d-.8;if(da>=0)wet.push([a.x,L+.035,a.z]);if((da>=0)!=(db>=0)){const t=da/(da-db);wet.push([lerp(a.x,b.x,t),L+.035,lerp(a.z,b.z,t)])}}
-     for(let k=1;k<wet.length-1;k++)water.tri(wet[0],wet[k],wet[k+1],[1,1,1],3,[[0,0],[0,0],[0,0]],[[0,1,0],[0,1,0],[0,1,0]])}
     if(cut.length==2){const[a,b]=cut,ya=min(ground(a.x,a.z),L)-.25,yb=min(ground(b.x,b.z),L)-.25,col=[.1,.155,.04];
      let ox=-(b.z-a.z),oz=b.x-a.x;const l=hypot(ox,oz)||1,c=T.find(v=>v.d>=0);ox/=l;oz/=l;if(c&&(c.x-a.x)*ox+(c.z-a.z)*oz>0){ox=-ox;oz=-oz}
      const A=[a.x,L+.27,a.z],B=[b.x,L+.27,b.z],A2=[a.x+ox*.75,ya,a.z+oz*.75],B2=[b.x+ox*.75,yb,b.z+oz*.75];
