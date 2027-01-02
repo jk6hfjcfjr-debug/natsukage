@@ -48,4 +48,12 @@ function makeTextures(){const layers=[];const cv2=()=>{const c=document.createEl
   /* 15 ishigaki: irregular fitted stones with dark joints */
  px((u,v)=>{const wu=u+(pf(u,v,6,80)-.5)*.07,wv=v+(pf(u,v,6,81)-.5)*.07,[d,e,id]=cell(wu,wv,7,83),joint=e<.09,dome=clamp((e-.05)*2.4,0,1),g=pn(u*180,v*180,180,84)-.5;
   const a=joint?.34+g*.2:.74+id*.55+(pf(u,v,10,85)-.5)*.4+g*.22;return[a*(1.02+id*.04),a,a*.95,joint?.05:.35+dome*.55+g*.15]});
+ /* 16 clipped hedge: many small overlapping leaves, seamless */
+ {const[c,g]=cv2();g.fillStyle='rgb(44,56,30)';g.fillRect(0,0,TS,TS);let s=91;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let i=0;i<1500;i++){const x=r()*TS,y=r()*TS,a=r()*6.28,l=13+r()*9,w=6+r()*3,L=62+i/1500*105+r()*50;
+   for(const ox of[-TS,0,TS])for(const oy of[-TS,0,TS]){if(x+ox<-24||x+ox>TS+24||y+oy<-24||y+oy>TS+24)continue;
+    g.save();g.translate(x+ox,y+oy);g.rotate(a);g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(l*.5+1.5,2,l*.52,w*.55,0,0,6.29);g.fill();
+    g.fillStyle=`rgb(${L*.92|0},${L*1.08|0},${L*.68|0})`;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(l*.5,-w,l,0);g.quadraticCurveTo(l*.5,w,0,0);g.fill();
+    g.strokeStyle='rgba(225,240,180,.35)';g.lineWidth=.8;g.beginPath();g.moveTo(1,0);g.lineTo(l*.8,0);g.stroke();g.restore()}}
+  const d=g.getImageData(0,0,TS,TS).data,o=new Uint8Array(d);for(let i=0;i<o.length;i+=4)o[i+3]=d[i+1];layers.push(o)}
  return layers}

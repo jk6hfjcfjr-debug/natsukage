@@ -161,7 +161,7 @@ function house(w,d,type,opt={}){const g=opt.g,tin=type=='tin',old=type=='old'||t
  /* steps */
  g.box(dx,-.3,fz+.45,1.7,.52,.55,0x9c978c,11);floorBox(dx-.85,fz-.05,dx+.85,fz+.72,.22);g.box(dx,-.3,fz+.95,1.3,.38,.45,0x8d897e,11);floorBox(dx-.65,fz+.72,dx+.65,fz+1.18,.08);
  /* roof(s) */
- const style=flat?'new':old&&w>9?'hip':'gable',ry=roof(g,w,d,y+H,style,ab?[.3,.22,.17]:rc,flat||tin||ab?4:2);
+ const style=flat?'new':(opt.hip??(old&&w>9))?'hip':'gable',ry=roof(g,w,d,y+H,style,ab?[.3,.22,.17]:rc,flat||tin||ab?4:2);
  if(tin&&!ab)for(let px=x0-.6;px<x1+.7;px+=.34)for(const k of[-1,1])g.tube([px,y+H-.09,k*(d/2+.75)],[px,ry+.03,0],.022,.022,rc,4,3);
  if(style!='hip')for(const px of[x0,x1]){g.tri([px,y+H,bz],[px,y+H,fz],[px,ry-.14,0],wc,wm);g.box(px+(px<0?-.03:.03),y+H+.25,0,.06,.45,.6,0x3a3a36,4)}
  if(two){g.box(0,y+2.75,fz+.62,w-.4,.14,1.2,0xbfbcb4,3);for(let px=x0+.3;px<=x1-.3;px+=.22)g.tube([px,y+2.9,fz+1.18],[px,y+3.85,fz+1.18],.02,.02,0xc8ccc8,4,4);g.tube([x0+.2,y+3.88,fz+1.18],[x1-.2,y+3.88,fz+1.18],.05,.05,0xc8ccc8,4,6);
@@ -178,7 +178,7 @@ function house(w,d,type,opt={}){const g=opt.g,tin=type=='tin',old=type=='old'||t
  if(opt.laundry){const lx=x1+.75;for(const s of[-1.6,1.6])g.tube([lx,-.6,s],[lx,1.9,s],.05,.05,0x9aa0a0,4);g.tube([lx,1.82,-1.6],[lx,1.82,1.6],.025,.025,0xc8b070,0);
   [0xffffff,0x6f9fd0,0xf2e8d8,0xd97d6a,0xffffff].forEach((c,i)=>{const q=-1.4+i*.57,len=rr(.5,1),C=hex(c);g.tri([lx,1.8,q],[lx,1.8,q+.48],[lx,1.8-len,q+.48],C,14,[[0,0],[1,0],[1,1]]);g.tri([lx,1.8,q],[lx,1.8-len,q+.48],[lx,1.8-len,q],C,14,[[0,0],[1,1],[0,1]])})}}
 /* storehouse */
-function kura(g){g.box(0,-3,0,4.3,3.3,4.3,0x8d897e,11);solid(g,0,.3,0,4,3.6,4,0xe6e2d6,10);g.box(0,.3,0,4.12,1.1,4.12,0x4a4e54,3);g.box(0,.3,2.06,1.2,2,.08,0x3a2a1c,1);g.box(0,2.7,2.05,.7,.6,.1,0x2a2a2a,4);roof(g,4,4,3.9,'gable',hex(0x50565e));for(const px of[-2,2])g.tri([px,3.9,-2],[px,3.9,2],[px,4.95,0],hex(0xe6e2d6),10)}
+function kura(g,look){const W=look?[0xe6e2d6,0x6a5a4c,0xc8b088,0xf0ece4,0x8a8a86,0xd8c8a8][look.col]:0xe6e2d6,R=look?look.roof:0x50565e,B=look&&look.shape?0x6a4a34:0x4a4e54;g.box(0,-3,0,4.3,3.3,4.3,0x8d897e,11);solid(g,0,.3,0,4,3.6,4,W,10);g.box(0,.3,0,4.12,1.1,4.12,B,3);g.box(0,.3,2.06,1.2,2,.08,0x3a2a1c,1);g.box(0,2.7,2.05,.7,.6,.1,0x2a2a2a,4);roof(g,4,4,3.9,'gable',hex(R));for(const px of[-2,2])g.tri([px,3.9,-2],[px,3.9,2],[px,4.95,0],hex(W),10)}
 /* place a building: pad the lot, then run the builder in its own frame */
 const lots=[];
 function reserve(x,z,a,hw,hd,y){const p={x,z,a,c:cos(a),s:sin(a),hw,hd,y};pads.push(p);return p}
@@ -231,7 +231,7 @@ function lotEarthworks(L){const c=cos(L.a),s=sin(L.a),hw=L.w/2+(L.opt.laundry?2:
   raise(L.x,L.z,L.a,0,g=>{for(let i=0;i<n;i++){const y=foot+(L.y-foot)*(i+1)/(n+1),a=v1-(i+1)/n*run,b=v1-i/n*run;g.box(dx,y-2.6,(a+b)/2,1.6,2.6,b-a+.02,0xa29e93,3);floorBox(dx-.85,a-.04,dx+.85,b+.04,y)}
     g.box(dx,L.y-.6,(v0+v1-run)/2,1.6,.62,v1-run-v0,0x9c978c,3);floorBox(dx-.85,v0-.1,dx+.85,v1-run+.06,L.y+.02);
     for(const k of[-.82,.82]){g.tube([dx+k,foot+.95,v1],[dx+k,L.y+.95,v1-run],.035,.035,0x8a8f90,4,5);for(const t of[0,.5,1])g.tube([dx+k,lerp(foot,L.y,t)-.2,v1-run*t],[dx+k,lerp(foot,L.y,t)+.95,v1-run*t],.035,.035,0x8a8f90,4,5)}})}}
-function buildHouses(){for(const L of lots){footprints.push({x:L.x,z:L.z,r:hypot(L.w,L.d)/2});raise(L.x,L.z,L.a,L.y,g=>L.kind=='kura'?kura(g):L.kind=='heisei'?(model('heisei',L.w,L.d,y=>wall(-L.w/2,-L.d/2,L.w/2,L.d/2,y,y+6))||heisei(L)):L.kind=='shop'?shopHouse(L):L.kind=='diner'?diner(L):house(L.w,L.d,L.kind,{...L.opt,g}))}
+function buildHouses(){varyHouses();for(const L of lots){footprints.push({x:L.x,z:L.z,r:hypot(L.w,L.d)/2});raise(L.x,L.z,L.a,L.y,g=>L.kind=='kura'?kura(g,L.opt.look):L.kind=='heisei'?(model('heisei',L.w,L.d,y=>wall(-L.w/2,-L.d/2,L.w/2,L.d/2,y,y+6))||heisei(L)):L.kind=='shop'?shopHouse(L):L.kind=='diner'?diner(L):house(L.w,L.d,L.kind,{...L.opt,g}))}
  for(const L of lots){if(!L.hill)continue;lotEarthworks(L);
   raise(L.x,L.z,L.a,L.y,g=>{const k=rnd(),sx=L.w/2+.2;
    if(k<.3){/* shed */g.box(-L.w/2-.1,0,-L.d/2-.5,1.7,1.9,1.1,[0x7d8a92,0x8a7a62,0x6f7d70][floor(rnd()*3)],4);g.box(-L.w/2-.1,1.9,-L.d/2-.5,1.9,.08,1.35,0x8a5a48,4)}
@@ -500,7 +500,7 @@ function buildWorld(){
  buildPaddies();
  /* scarecrow, field huts */
  for(const[x,z]of[[20,95],[-80,108]]){const y=ground(x,z),g=geoAt(x,z);g.tube([x,y,z],[x,y+1.7,z],.04,.04,0x8a6238,1);g.tube([x-.8,y+1.35,z],[x+.8,y+1.35,z],.03,.03,0x8a6238,1);g.box(x,y+.8,z,.5,.65,.2,0x3b5d8a);g.blob(x,y+1.62,z,.17,.19,.17,0xe8d8b8,0,0);g.tube([x,y+1.75,z],[x,y+1.95,z],.33,.03,0xc9a85c)}
- buildPlots();
+ 
  /* summit */
  {const[x,z,y]=SUM,g=geoAt(x,z);g.box(x-1,y-.6,z+9,9,.85,6,0x8a6238,1);floorBox(x-5.5,z+6,x+3.5,z+12,y+.25);
   const rail=(a,b,c,d)=>{g.tube([a,y+1.25,b],[c,y+1.25,d],.07,.07,0x6b4429,1);const n=Math.round(hypot(c-a,d-b)/1.5);for(let i=0;i<=n;i++)g.tube([lerp(a,c,i/n),y-1,lerp(b,d,i/n)],[lerp(a,c,i/n),y+1.25,lerp(b,d,i/n)],.05,.05,0x6b4429,1);wall(a-.05,b-.05,c+.05,d+.05,y,y+1.3)};

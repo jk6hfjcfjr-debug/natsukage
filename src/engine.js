@@ -138,6 +138,10 @@ else if(m==5){
 else if(m==29){ /* dry stone wall: uv = metres along, height */
  tx=texture(uTex,vec3(vU*.42,15.));c*=tx.rgb*2.*(.8+.4*fb(vU*.5));hgt=tx.a;ao=.45+.55*tx.a;n=normalize(n+tn(vU*.42,15.,2.4)*near);
  c=mix(c,vec3(.09,.13,.035)*(tx.rgb*2.),smoothstep(.52,.72,fb(vU*vec2(.55,1.1)+9.))*.75);c*=1.-.3*smoothstep(.55,.8,fb(vec2(vU.x*2.6,vU.y*.3)));}
+else if(m==33){ /* clipped hedge: dense small leaves, with darker hollows */
+ vec3 an=abs(normalize(vN));vec2 q=an.y>.6?vW.xz:vec2(an.x>an.z?vW.z:vW.x,vW.y);
+ tx=texture(uTex,vec3(q*1.6,16.));c*=tx.rgb*2.3*(.72+.56*ns(q*5.5))*(an.y>.6?vec3(.46,.54,.46):vec3(1));hgt=tx.a;ao=.5+.5*smoothstep(.15,.6,tx.a);
+ n=normalize(n+tn(q*1.6,16.,2.6));}
 else if(m==30){c*=(.4+.5*ns(vW.xz*1.5+vW.y*1.1)+.3*ns(vW.zx*.45+vW.y*.4))*vec3(.9,.95,.85);}
 else if(m==7){glow=uNight*step(.35,h21(floor(vW.xz*.23)));spec=1.;gloss=90.;vec3 r=reflect(-V,n);vec3 env=r.y>0.?skyBase(normalize(r)):vec3(.05,.08,.04);c=mix(c*.35,env,.18+.6*pow(1.-max(dot(n,V),0.),3.));}
 else if(m==8){glow=uNight;}
