@@ -16,10 +16,12 @@ button{font:inherit;color:var(--ink);background:var(--pane);border:1px solid rgb
 #go{font-size:18px;letter-spacing:.3em;padding:14px 36px}
 #hud{position:fixed;top:calc(10px + env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:8px;align-items:center;opacity:.75;font-size:12px;text-shadow:0 1px 3px #000}
 #hud button{padding:5px 10px;font-size:12px}
-#panel,#menu{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(420px,calc(100% - 32px));box-sizing:border-box;background:rgba(16,20,22,.88);border-top:2px solid var(--gold);padding:14px 16px;font-size:14px;line-height:1.8;max-height:60%;overflow:auto}
+#panel,#menu{z-index:5;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(420px,calc(100% - 32px));box-sizing:border-box;background:rgba(16,20,22,.88);border-top:2px solid var(--gold);padding:14px 16px;font-size:14px;line-height:1.8;max-height:60%;overflow:auto}
 #menu div{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 #menu button{padding:6px 12px;font-size:13px}
 #panel h3{margin:0 0 4px;color:var(--gold);font-size:16px}
+#panel.tt{max-height:calc(100% - 24px);bottom:calc(12px + env(safe-area-inset-bottom))}
+#panel canvas{display:block;max-width:100%;max-height:64vh;margin:4px auto 8px}
 #panel pre{font:inherit;white-space:pre-wrap;margin:0 0 8px}
 #tag{position:fixed;transform:translate(-50%,-50%);pointer-events:none;text-align:center;font-size:12px;text-shadow:0 1px 4px #000;white-space:nowrap}
 #tag:before{content:"";display:block;width:10px;height:10px;margin:0 auto 4px;border:1.5px solid var(--ink);border-radius:50%;box-shadow:0 0 8px var(--gold)}
@@ -458,15 +460,15 @@ const solid=(g,x,y,z,w,h,d,col,m)=>{g.box(x,y,z,w,h,d,col,m);wall(x-w/2,z-d/2,x+
 const sitAt=(x,y,z,a)=>{const[wx,wz]=toW(x,z),wy=y+(F?F.y:0),wa=a+(F?F.a:0);return()=>player.sit(wx,wy,wz,wa)};
 
 /* ---------- sign atlas ---------- */
-const AT=document.createElement('canvas');AT.width=1024;AT.height=4096;const A=AT.getContext('2d');let ax=0,ay=0,arow=0;
+const AT=document.createElement('canvas');AT.width=1024;AT.height=6144;const A=AT.getContext('2d');let ax=0,ay=0,arow=0;
 function sign(lines,w,h,bg,fg,size,vert){if(ax+w>1024){ax=0;ay+=arow+4;arow=0}const x=ax,y=ay;ax+=w+4;arow=max(arow,h);
  A.fillStyle=bg;A.fillRect(x,y,w,h);A.fillStyle=fg;A.textAlign='center';A.textBaseline='middle';const face=fontFor(lines.join(''));A.font=face?`${size}px "${face}","Hiragino Sans",sans-serif`:`bold ${size}px "Shippori Mincho","Hiragino Mincho ProN",serif`;
  if(vert)[...lines[0]].forEach((c,i,a)=>A.fillText(c,x+w/2,y+h/2+(i-(a.length-1)/2)*size*1.1));else lines.forEach((t,i)=>A.fillText(t,x+w/2,y+h/2+(i-(lines.length-1)/2)*size*1.25,w-8));
  for(let i=0;i<w*h/160;i++){A.fillStyle=`rgba(110,60,25,${rnd()*.3})`;A.fillRect(x+rnd()*w,y+rnd()*rnd()*h,2,rr(2,8))}
- return[[x/1024,(y+h)/4096],[(x+w)/1024,(y+h)/4096],[(x+w)/1024,y/4096],[x/1024,y/4096]]}
+ const H=AT.height;return[[x/1024,(y+h)/H],[(x+w)/1024,(y+h)/H],[(x+w)/1024,y/H],[x/1024,y/H]]}
 function board(g,x,y,z,w,h,uv,a=0,both=true){const c=cos(a),s=sin(a),P=(i,j,o)=>[x+i*w/2*c+o*s,y+j*h/2,z-i*w/2*s+o*c];
  g.quad(P(-1,-1,.03),P(1,-1,.03),P(1,1,.03),P(-1,1,.03),[1,1,1],13,uv);if(both)g.quad(P(1,-1,-.03),P(-1,-1,-.03),P(-1,1,-.03),P(1,1,-.03),[1,1,1],13,uv)}
-function panel(title,text,btns){const p=$('panel');p.innerHTML='';const h=document.createElement('h3');h.textContent=title;const t=document.createElement('pre');t.textContent=text;p.append(h,t);
+function panel(title,text,btns,art){const p=$('panel');p.innerHTML='';p.classList.toggle('tt',!!art);const h=document.createElement('h3');h.textContent=title;const t=document.createElement('pre');t.textContent=text;p.append(h,...(art?[art]:[]),t);
  for(const[l,f]of[...(btns||[]),['閉じる',()=>{}]]){const b=document.createElement('button');b.textContent=l;b.style.marginRight='8px';b.onclick=()=>{p.hidden=true;f()};p.append(b)}p.hidden=false;$('menu').hidden=true}
 let toastT;function toast(s){const t=$('toast');t.textContent=s;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,4000)}
 
@@ -755,7 +757,7 @@ function buildWorld(){
   vend:sign(['つめた〜い','🥤 🧃 🥫 🍶','120　130　140'],200,200,'#eef4f4','#1d4f8a',30),
   shop:sign(['みどり商店'],420,90,'#2e5b45','#f3ead2',54),eat:sign(['食堂 はるや'],360,90,'#7a2a1e','#f6ead0',48),ramune:sign(['冷えた','ラムネ'],120,150,'#c9362b','#fff',34),
   st0:sign(['すぎさわ','杉沢','← 　　　　 なつかげ'],300,150,'#f2efe4','#1d2a33',32),st1:sign(['なつかげ','夏影','← すぎさわ　ほしみ →'],300,150,'#f2efe4','#1d2a33',32),st2:sign(['ほしみ','星見','なつかげ 　　　　 →'],300,150,'#f2efe4','#1d2a33',32),
-  time:sign(['時刻表','毎時数本運行','ワンマン列車'],180,170,'#f8f6ee','#222',28),town:sign(['ようこそ','夏影町へ'],240,130,'#d8c9a0','#3a2a18',44),
+  time:(skipSign(180,170),null),town:sign(['ようこそ','夏影町へ'],240,130,'#d8c9a0','#3a2a18',44),
   trail:sign(['星見山 登山口','山頂まで 約二十分'],320,100,'#6b4a2c','#f4ead0',34),peak:sign(['星見山 山頂','標高 六三二米'],280,100,'#6b4a2c','#f4ead0',34),shr:sign(['夏影神社'],60,220,'#3b2a1c','#e8c878',40,true),
   old:sign(['古峰の社'],60,200,'#4a4236','#cfc6a8',38,true),view:sign(['鉄道見晴らし台'],300,70,'#6b4a2c','#f4ead0',34),rest:sign(['中腹の眺め'],260,70,'#6b4a2c','#f4ead0',34),
   xa:sign(['踏　切'],160,30,'#e8c22c','#111',24),xb:sign(['注　意'],160,30,'#e8c22c','#111',24)};
@@ -831,7 +833,7 @@ function buildWorld(){
     door(.42,0,hd+.06,1.05,2.1);
     h.box(0,2.45,0,2*hw+.04,.07,2*hd+.04,trim,15);
     for(const s of[-.8,.8])h.box(s,.4,-.62,1.2,.06,.4,0x8a6238,1);
-    board(h,-.6,1.55,-.88,.8,.75,SG.time,0,false);act(-.6,1.5,-.8,'時刻表を見る',()=>panel(st.name+'駅 時刻表',train.schedule(i)));
+    {const sh=trainSheets(i,st.name),see=k=>showTT(st.name+'駅 時刻表',sh,train.schedule(i).split('\n')[0],k);sh.forEach((s,k)=>{const bx=k?.45:-.6;board(h,bx,1.55,-.88,.64,.96,ttSign(s),0,false);act(bx,1.5,-.8,'時刻表を見る（'+s.label+'）',()=>see(k))})}
     lamp(0,2.1,0,1.2);h.box(0,2.38,0,.8,.05,.14,0xfff6da,8)});
    raise(cx,cz,PI/2,Y,h=>{const top=roof(h,2*hd+.1,2*hw,2.52,'gable',hex(0x3e4658),15);
     for(const s of[-1,1])for(let k=1;k<8;k++){const t=k/8,zz=s*lerp(hw+.75,0,t),yy=lerp(2.4,top,t)+.02;h.tube([-hd-.8,yy,zz],[hd+.8,yy,zz],.018,.018,0x59627a,15,4)}
@@ -1013,6 +1015,62 @@ function natsuMark(c,x,y,s){c.save();c.translate(x,y);c.scale(s/100,s/100);const
  c.beginPath();c.arc(50,62,25,Math.PI,0);c.fill();for(let i=0;i<7;i++){const a=Math.PI*(1+(i+.5)/7);c.beginPath();c.moveTo(50+Math.cos(a)*32,62+Math.sin(a)*32);c.lineTo(50+Math.cos(a)*43,62+Math.sin(a)*43);c.stroke()}
  const wave=(yy,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(-6,yy);for(let k=0;k<4;k++)c.quadraticCurveTo(8+k*29,yy+(k%2?9:-9),23+k*29,yy);c.stroke()};wave(68,'#f4f2ea',9);wave(84,'#7cc4e8',8);c.restore()}
 function natsuMartSign(){return signArt(460,90,'#f4f2ea',c=>{natsuMark(c,16,8,74);c.fillStyle='#1f3a7a';c.font=`52px "NK round",sans-serif`;c.fillText('なつマート',274,36,340);c.fillStyle='#f08a1e';c.font=`19px "NK round",sans-serif`;c.letterSpacing='8px';c.fillText('NATSU MART',278,74,340)})}
+/* ---------- timetables: one drawing per sheet, shared by the board in the world and the close-up panel ----------
+   a country line, so only a handful of services a day. "*" after a time puts a ◆ over it. */
+const TT_UP=['6:38','7:31*','8:20','10:52','13:40','16:08*','17:35','19:15','21:20'],      /* from 杉沢, toward 星見 */
+ TT_UPH=['7:05','9:20','12:45','15:30','17:35','20:05'],
+ TT_DOWN=['6:12','7:05','7:48*','9:30','12:18','15:10','16:55*','18:22','20:40'],          /* from 星見, toward 杉沢 */
+ TT_DOWNH=['6:45','8:50','11:55','14:40','17:10','19:30'];
+const ttShift=(list,m)=>list.map(s=>{const[h,mi]=s.replace('*','').split(':').map(Number),t=h*60+mi+m;return(t/60|0)+':'+String(t%60).padStart(2,'0')+(s.endsWith('*')?'*':'')});
+const ttMins=(list,h)=>list.filter(s=>parseInt(s)%24==h).map(s=>[s.split(':')[1].replace('*',''),s.endsWith('*')]);
+const ttText=(c,t,x,y,size,col,align='center',weight='',max)=>{c.fillStyle=col;c.font=`${weight} ${size}px "Hiragino Sans","Noto Sans JP",sans-serif`;c.textAlign=align;c.textBaseline='middle';c.fillText(t,x,y,max)};
+const ttRect=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+
+/* train: 440 x 660 */
+function drawTrainTT(c,station,to,toEn,week,hol){
+ ttRect(c,0,0,440,660,'#fdfdfb');ttRect(c,8,8,424,92,'#1d8f5a');
+ ttText(c,'なつかげ線運転時刻表',20,30,25,'#fff','left','bold',300);ttText(c,'Timetable of Natsukage Line',20,54,13,'#e4f4ea','left');
+ ttText(c,station+'駅',20,81,19,'#fff','left','bold');ttText(c,to+' 方面',420,74,19,'#fff','right','bold');ttText(c,'for '+toEn,420,92,12,'#e4f4ea','right');
+ const hours=[4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,0,1],top=138,rh=20.6;
+ [['平日','Weekdays',week,8,'#bfe2f4','#e4f3fb'],['土曜・休日','Saturdays, Sundays and Holidays',hol,224,'#f8c9d4','#fce9ee']].forEach(([jp,en,list,x,dark,light])=>{
+  ttRect(c,x,104,208,32,dark);ttText(c,jp,x+104,114,15,'#222','center','bold');ttText(c,en,x+104,128,9,'#333','center','',200);
+  hours.forEach((h,i)=>{const y=top+i*rh;ttRect(c,x,y,208,rh,i%2?'#ffffff':light);ttRect(c,x,y,36,rh,i%2?light:dark);
+   ttText(c,String(h),x+18,y+rh/2+1,16,'#111','center','bold');
+   ttMins(list,h).forEach(([m,mark],k)=>{const mx=x+58+k*36;ttText(c,m,mx,y+rh/2+2,15,'#16181a','center','bold');if(mark)ttText(c,'◆',mx+13,y+6,8,'#c8342c')})})});
+ ttRect(c,8,598,424,54,'#55585a');ttText(c,'凡例 Legend',18,612,12,'#fff','left','bold');
+ ttText(c,'無印＝ワンマン普通列車　◆＝学校が休みの日は運休',18,630,12,'#fff','left','',404);ttText(c,'単線区間のため、行き違いはありません。',18,644,10,'#d8dadb','left')}
+
+/* bus: 440 x 540 */
+function drawBusTT(c,stop,to,week,hol){
+ ttRect(c,0,0,440,540,'#fdfdfb');ttText(c,'夏影町営バス　'+stop,430,16,14,'#222','right','bold');
+ const line=(x,y,w,h)=>{c.strokeStyle='#222';c.lineWidth=1.2;c.strokeRect(x,y,w,h)};
+ line(10,30,420,50);for(const x of[10,386]){line(x,30,44,50);ttText(c,'行先',x+22,55,14,'#222','center','bold')}ttText(c,to,220,57,32,'#111','center','bold',320);
+ for(const x of[10,386]){ttRect(c,x,80,44,28,'#2458a6');line(x,80,44,28);ttText(c,'時刻',x+22,95,14,'#fff','center','bold')}
+ ttRect(c,54,80,166,28,'#17181a');ttText(c,'平日',137,95,16,'#fff','center','bold');ttRect(c,220,80,166,28,'#f4a6bc');ttText(c,'土曜・日祝',303,95,16,'#17181a','center','bold');
+ for(let h=5;h<=23;h++){const y=108+(h-5)*19;ttRect(c,220,y,166,19,'#fdecf1');
+  for(const x of[10,386]){ttRect(c,x,y,44,19,'#2458a6');ttText(c,String(h),x+22,y+10.5,14,'#fff','center','bold')}
+  [[week,54],[hol,220]].forEach(([list,x])=>{ttMins(list,h).forEach(([m],k)=>ttText(c,m,x+12+k*30,y+10.5,14,'#111','left','bold'));line(x,y,166,19)});
+  for(const x of[10,386])line(x,y,44,19)}
+ const b=469;line(10,b,420,62);line(10,b,44,62);ttText(c,'備考',32,b+31,13,'#222','center','bold');
+ ttText(c,'＊道路状況により遅れる場合があります。',60,b+16,11,'#222','left','',225);ttText(c,'＊お盆・年末年始は土曜・日祝ダイヤです。',60,b+33,11,'#222','left','',225);ttText(c,'＊手を挙げて乗車をお知らせください。',60,b+50,11,'#222','left','',225);
+ ttText(c,'夏影町役場 総務課',422,b+16,12,'#222','right','bold');ttText(c,'町営バス係（内線21）',422,b+33,11,'#222','right');ttText(c,'平成9年4月1日改正',422,b+50,11,'#222','right')}
+
+/* the four train sheets, by station (0 杉沢, 1 夏影, 2 星見) */
+const TT_TRAIN=[[['星見','Hoshimi',TT_UP,TT_UPH,0]],
+ [['星見','Hoshimi',TT_UP,TT_UPH,6],['杉沢','Sugisawa',TT_DOWN,TT_DOWNH,6]],
+ [['杉沢','Sugisawa',TT_DOWN,TT_DOWNH,0]]];
+const trainSheets=(i,name)=>TT_TRAIN[i].map(([to,en,w,h,m])=>({label:to+'方面',w:440,h:660,draw:c=>drawTrainTT(c,name,to,en,ttShift(w,m),ttShift(h,m))}));
+const BUS_STATION={label:'星見口ゆき',w:440,h:540,draw:c=>drawBusTT(c,'夏影駅前','星見口',['7:12','10:40','13:40','17:05'],['8:30','13:10','17:05'])};
+const BUS_TOWN={label:'夏影駅前ゆき',w:440,h:540,draw:c=>drawBusTT(c,'夏影','夏影駅前',['6:45','10:05','13:05','16:35'],['8:00','12:35','16:35'])};
+
+/* paint a sheet into the sign atlas */
+/* leaves the world's random sequence alone, so adding a sheet never reshuffles the town */
+const ttSign=s=>{if(!s.uv){const k=seed;s.uv=signArt(s.w,s.h,'#fdfdfb',s.draw);seed=k}return s.uv};
+/* keeps the sequence where it was when a plain sign these sheets replaced still used it */
+const skipSign=(w,h)=>{for(let i=0;i<w*h/160;i++)for(let k=0;k<5;k++)rnd()};
+/* full-size view over the game; other directions become buttons */
+function showTT(title,sheets,note,k=0){const s=sheets[k],cv=document.createElement('canvas');cv.width=s.w*3;cv.height=s.h*3;const c=cv.getContext('2d');c.scale(3,3);s.draw(c);
+ panel(title,note||'',sheets.map((o,j)=>j==k?null:[o.label,()=>showTT(title,sheets,note,j)]).filter(Boolean),cv)}
 /* ---------- cars: original designs, built from side profiles (+z is the nose) ---------- */
 const CARC=[0xe8eae6,0xb9bec2,0x2f4a6a,0x8a2a2a,0xd8d0b0,0x3a5a48,0x222428,0x9fc0c8];
 const KEIC=[0x8fd0c2,0x8fd0c2,0xe4ded0,0xd9a8a0,0x8fb4d0],MINIC=[0xc3d43a,0xc3d43a,0x5a6e4a,0xc8b48a,0xb8482c];
@@ -1270,7 +1328,7 @@ function buildStreets(){
   g.box(x,y+2.35,z,1.24,.22,1.24,0x2f7a50,15);board(g,x,y+2.46,z+.64,1.1,.18,TSG.tel,0,false);for(const s of[-.56,.56])g.box(x+s,y+.3,z,.02,2,1.06,0xa8c8cc,7);g.box(x,y+.3,z-.56,1.06,2,.02,0xa8c8cc,7);g.box(x,y+1,z-.35,.4,.55,.28,0x4a9a4a,15);g.box(x-.12,y+1.15,z-.19,.09,.34,.08,0x2a5a2a,15);wall(x-.6,z-.6,x+.6,z-.1,y,y+2.4);
   act(x,y+1.3,z+.5,'公衆電話',()=>panel('公衆電話','テレホンカードが使える緑の電話機。\n受話器は、まだ少しあたたかい。'))}
  /* bus stops, a telephone box, vending machines, faded signs */
- for(const[x,z]of[[-76,9.8],[186,-1]]){if(!freeSpot(x,z,.1))continue;const g=geoAt(x,z),y=ground(x,z);g.tube([x,y,z],[x,y+2.2,z],.04,.04,0x555a5c,4);g.box(x,y,z,.55,.12,.55,0x8a877e,3);board(g,x,y+2.35,z,.7,.7,TSG.bus,0);circles.push([x,z,.3]);bench(x+1.5,y,z+.3,PI);act(x,y+1.5,z,'バス停を見る',()=>panel('夏影バス停','町営バス　夏影駅前ゆき\n7:12　10:40　13:40　17:05'))}
+ const keepSeed=seed;for(const[x0,z0]of[[-76,9.8],[186,-1]]){let x,z,ok=false;for(let r=0;r<=10&&!ok;r+=.5)for(let k=0;k<16&&!ok;k++){x=x0+cos(k*PI/8)*r;z=z0+sin(k*PI/8)*r;ok=freeSpot(x,z,.1)&&freeSpot(x+1.5,z+.3,.1)}if(!ok)continue;const g=geoAt(x,z),y=ground(x,z);g.tube([x,y,z],[x,y+2.2,z],.04,.04,0x555a5c,4);g.box(x,y,z,.55,.12,.55,0x8a877e,3);board(g,x,y+2.35,z,.7,.7,TSG.bus,0);circles.push([x,z,.3]);{const uv=ttSign(BUS_TOWN);for(const[a,o]of[[0,.02],[PI,-.02]])board(g,x,y+1.4,z+o,.6,.736,uv,a,false)}bench(x+1.5,y,z+.3,PI);act(x,y+1.5,z,'バス停を見る',()=>showTT('夏影バス停',[BUS_TOWN]))}seed=keepSeed;
  for(const[x,z,a,col]of[[-52,-.6,0,0xc4202a],[104,-40,PI/2,0xe8e4da]])if(freeSpot(x,z,.2))vending(x,z,a,ground(x,z),col);
  for(const[x,z,a,uv]of[[-24.6,-8,0,'ad1'],[28.8,-5,0,'ad2']]){const g=geoAt(x,z);board(g,x,1.5,z,.4,1.1,TSG[uv],a)}
 }
@@ -1834,9 +1892,9 @@ function stationPlaza(){const{x,z,hw,hd}=PLAZA;
    g.box((u0+u1)/2,2.5,9.25,u1-u0+.5,.1,2.1,0x3f6a58,15);g.box((u0+u1)/2,2.38,8.24,u1-u0+.5,.14,.05,0xf2efe0,15);g.box((u0+u1)/2,.6,10.05,u1-u0,1.4,.04,0x9ab8c0,7);
    shopBench(g,D,(u0+u1)/2,9.6,3.6,0x2f6a58);board(g,(u0+u1)/2,2.17,8.26,2.6,.36,sign(['夏影駅前　町営バスのりば'],460,60,'#f2efe0','#1f4a38',32),PI,false);
    g.tube([.2,.09,8],[.2,2.3,8],.04,.04,0x555a5c,4);g.tube([.2,2.45,7.95],[.2,2.45,8.05],.34,.34,0xd8601c,15,18);board(D,.2,2.45,7.9,.44,.44,sign(['バス'],90,90,'#f2e8c8','#8a2a1a',34),PI,false);
-   board(g,.2,1.45,7.94,.5,.8,sign(['時刻表','7:12','10:40','13:40','17:05'],130,200,'#fbfaf0','#1a2a22',24),PI,false);circle(.2,8,.15);
+   skipSign(130,200);board(g,.2,1.42,7.94,.64,.785,ttSign(BUS_STATION),PI,false);circle(.2,8,.15);
    addVehicle('bus',x-3.6,z+5.7,-PI/2,0x2f7a58);
-   act(-1,1.4,7.8,'バス停の時刻表',()=>panel('夏影駅前バス停','町営バス　星見口ゆき\n7:12　10:40　13:40　17:05\n\n停まっているバスは発車を待っている。'))}
+   act(.2,1.4,7.8,'バス停の時刻表',()=>showTT('夏影駅前バス停',[BUS_STATION],'停まっているバスは発車を待っている。'))}
   /* taxi rank */
   {g.tube([5.6,.09,8],[5.6,2.2,8],.035,.035,0xd8dcde,4);board(g,5.6,2.25,8,1.15,.5,sign(['タクシーのりば'],260,90,'#1f4a9a','#ffffff',32),PI);circle(5.6,8,.1);
    shopBench(g,D,9,9.6,2,0x7a5a3a);act(7.4,1.3,7.8,'タクシーに声をかける',()=>panel('夏影タクシー','運転手さんは窓を開けて新聞を読んでいる。\n\n「この町は歩いたほうが、いいもんが見えるよ」'))}
@@ -2344,7 +2402,7 @@ async function boot(){try{await loadModels();buildWorld();train.build();buildTru
   const go=$('go');go.disabled=false;go.textContent='町を歩く';go.onclick=()=>{started=true;$('title').hidden=true;$('hud').hidden=false;audio.start();snd.load();toast('左で歩く ・ 右で見まわす ・ タップで触れる');player.cam=[player.x,player.y+1.6,player.z]};
   $('off').onclick=dismount;
   $('mb').onclick=()=>{$('menu').hidden=!$('menu').hidden;$('panel').hidden=true};
-  window.__g={bareAt,vehicles,mount,dismount,callVehicle,pedal,snd,audio,interiors,sets,doors_:doors,terrain,statics,vegPlots,parked,wallBits,atlasUsed:()=>ay+arow,details,PARK,BR,paddies,roads,lots,walls,roadAt,ground,player,train,TRAIL,STATIONS,railZ,riverX,doors,train_acts:()=>trainActs(),set:(o)=>{if(o.hour!=null)hour=o.hour;if(o.w){wsel=o.w;autoW=false;[W.cloud,W.fog,W.rain,W.wet,W.wind]=WT[o.w]}},go:()=>go.onclick(),stat:()=>({statics:statics.length,lots:lots.length,roads:roads.length,sets:sets.length,paddies:paddies.length,err:renderer.getContext().getError(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,models:placed.length}),acts,update};
+  window.__g={acts,bareAt,vehicles,mount,dismount,callVehicle,pedal,snd,audio,interiors,sets,doors_:doors,terrain,statics,vegPlots,parked,wallBits,atlasUsed:()=>ay+arow,details,PARK,BR,paddies,roads,lots,walls,roadAt,ground,player,train,TRAIL,STATIONS,railZ,riverX,doors,train_acts:()=>trainActs(),set:(o)=>{if(o.hour!=null)hour=o.hour;if(o.w){wsel=o.w;autoW=false;[W.cloud,W.fog,W.rain,W.wet,W.wind]=WT[o.w]}},go:()=>go.onclick(),stat:()=>({statics:statics.length,lots:lots.length,roads:roads.length,sets:sets.length,paddies:paddies.length,err:renderer.getContext().getError(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,models:placed.length}),acts,update};
   requestAnimationFrame(loop)}catch(e){console.error(e);$('go').textContent='読み込みに失敗しました: '+e.message}}
 (document.fonts?Promise.all([loadSignFonts(),Promise.race([document.fonts.load('bold 40px "Shippori Mincho"'),new Promise(r=>setTimeout(r,1500))])]):Promise.resolve()).catch(()=>{}).then(()=>setTimeout(boot,30));
 </script>

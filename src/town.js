@@ -170,7 +170,7 @@ function buildStreets(){
   g.box(x,y+2.35,z,1.24,.22,1.24,0x2f7a50,15);board(g,x,y+2.46,z+.64,1.1,.18,TSG.tel,0,false);for(const s of[-.56,.56])g.box(x+s,y+.3,z,.02,2,1.06,0xa8c8cc,7);g.box(x,y+.3,z-.56,1.06,2,.02,0xa8c8cc,7);g.box(x,y+1,z-.35,.4,.55,.28,0x4a9a4a,15);g.box(x-.12,y+1.15,z-.19,.09,.34,.08,0x2a5a2a,15);wall(x-.6,z-.6,x+.6,z-.1,y,y+2.4);
   act(x,y+1.3,z+.5,'公衆電話',()=>panel('公衆電話','テレホンカードが使える緑の電話機。\n受話器は、まだ少しあたたかい。'))}
  /* bus stops, a telephone box, vending machines, faded signs */
- for(const[x,z]of[[-76,9.8],[186,-1]]){if(!freeSpot(x,z,.1))continue;const g=geoAt(x,z),y=ground(x,z);g.tube([x,y,z],[x,y+2.2,z],.04,.04,0x555a5c,4);g.box(x,y,z,.55,.12,.55,0x8a877e,3);board(g,x,y+2.35,z,.7,.7,TSG.bus,0);circles.push([x,z,.3]);bench(x+1.5,y,z+.3,PI);act(x,y+1.5,z,'バス停を見る',()=>panel('夏影バス停','町営バス　夏影駅前ゆき\n7:12　10:40　13:40　17:05'))}
+ const keepSeed=seed;for(const[x0,z0]of[[-76,9.8],[186,-1]]){let x,z,ok=false;for(let r=0;r<=10&&!ok;r+=.5)for(let k=0;k<16&&!ok;k++){x=x0+cos(k*PI/8)*r;z=z0+sin(k*PI/8)*r;ok=freeSpot(x,z,.1)&&freeSpot(x+1.5,z+.3,.1)}if(!ok)continue;const g=geoAt(x,z),y=ground(x,z);g.tube([x,y,z],[x,y+2.2,z],.04,.04,0x555a5c,4);g.box(x,y,z,.55,.12,.55,0x8a877e,3);board(g,x,y+2.35,z,.7,.7,TSG.bus,0);circles.push([x,z,.3]);{const uv=ttSign(BUS_TOWN);for(const[a,o]of[[0,.02],[PI,-.02]])board(g,x,y+1.4,z+o,.6,.736,uv,a,false)}bench(x+1.5,y,z+.3,PI);act(x,y+1.5,z,'バス停を見る',()=>showTT('夏影バス停',[BUS_TOWN]))}seed=keepSeed;
  for(const[x,z,a,col]of[[-52,-.6,0,0xc4202a],[104,-40,PI/2,0xe8e4da]])if(freeSpot(x,z,.2))vending(x,z,a,ground(x,z),col);
  for(const[x,z,a,uv]of[[-24.6,-8,0,'ad1'],[28.8,-5,0,'ad2']]){const g=geoAt(x,z);board(g,x,1.5,z,.4,1.1,TSG[uv],a)}
 }

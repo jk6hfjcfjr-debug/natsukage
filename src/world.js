@@ -107,15 +107,15 @@ const solid=(g,x,y,z,w,h,d,col,m)=>{g.box(x,y,z,w,h,d,col,m);wall(x-w/2,z-d/2,x+
 const sitAt=(x,y,z,a)=>{const[wx,wz]=toW(x,z),wy=y+(F?F.y:0),wa=a+(F?F.a:0);return()=>player.sit(wx,wy,wz,wa)};
 
 /* ---------- sign atlas ---------- */
-const AT=document.createElement('canvas');AT.width=1024;AT.height=4096;const A=AT.getContext('2d');let ax=0,ay=0,arow=0;
+const AT=document.createElement('canvas');AT.width=1024;AT.height=6144;const A=AT.getContext('2d');let ax=0,ay=0,arow=0;
 function sign(lines,w,h,bg,fg,size,vert){if(ax+w>1024){ax=0;ay+=arow+4;arow=0}const x=ax,y=ay;ax+=w+4;arow=max(arow,h);
  A.fillStyle=bg;A.fillRect(x,y,w,h);A.fillStyle=fg;A.textAlign='center';A.textBaseline='middle';const face=fontFor(lines.join(''));A.font=face?`${size}px "${face}","Hiragino Sans",sans-serif`:`bold ${size}px "Shippori Mincho","Hiragino Mincho ProN",serif`;
  if(vert)[...lines[0]].forEach((c,i,a)=>A.fillText(c,x+w/2,y+h/2+(i-(a.length-1)/2)*size*1.1));else lines.forEach((t,i)=>A.fillText(t,x+w/2,y+h/2+(i-(lines.length-1)/2)*size*1.25,w-8));
  for(let i=0;i<w*h/160;i++){A.fillStyle=`rgba(110,60,25,${rnd()*.3})`;A.fillRect(x+rnd()*w,y+rnd()*rnd()*h,2,rr(2,8))}
- return[[x/1024,(y+h)/4096],[(x+w)/1024,(y+h)/4096],[(x+w)/1024,y/4096],[x/1024,y/4096]]}
+ const H=AT.height;return[[x/1024,(y+h)/H],[(x+w)/1024,(y+h)/H],[(x+w)/1024,y/H],[x/1024,y/H]]}
 function board(g,x,y,z,w,h,uv,a=0,both=true){const c=cos(a),s=sin(a),P=(i,j,o)=>[x+i*w/2*c+o*s,y+j*h/2,z-i*w/2*s+o*c];
  g.quad(P(-1,-1,.03),P(1,-1,.03),P(1,1,.03),P(-1,1,.03),[1,1,1],13,uv);if(both)g.quad(P(1,-1,-.03),P(-1,-1,-.03),P(-1,1,-.03),P(1,1,-.03),[1,1,1],13,uv)}
-function panel(title,text,btns){const p=$('panel');p.innerHTML='';const h=document.createElement('h3');h.textContent=title;const t=document.createElement('pre');t.textContent=text;p.append(h,t);
+function panel(title,text,btns,art){const p=$('panel');p.innerHTML='';p.classList.toggle('tt',!!art);const h=document.createElement('h3');h.textContent=title;const t=document.createElement('pre');t.textContent=text;p.append(h,...(art?[art]:[]),t);
  for(const[l,f]of[...(btns||[]),['閉じる',()=>{}]]){const b=document.createElement('button');b.textContent=l;b.style.marginRight='8px';b.onclick=()=>{p.hidden=true;f()};p.append(b)}p.hidden=false;$('menu').hidden=true}
 let toastT;function toast(s){const t=$('toast');t.textContent=s;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,4000)}
 
@@ -404,7 +404,7 @@ function buildWorld(){
   vend:sign(['つめた〜い','🥤 🧃 🥫 🍶','120　130　140'],200,200,'#eef4f4','#1d4f8a',30),
   shop:sign(['みどり商店'],420,90,'#2e5b45','#f3ead2',54),eat:sign(['食堂 はるや'],360,90,'#7a2a1e','#f6ead0',48),ramune:sign(['冷えた','ラムネ'],120,150,'#c9362b','#fff',34),
   st0:sign(['すぎさわ','杉沢','← 　　　　 なつかげ'],300,150,'#f2efe4','#1d2a33',32),st1:sign(['なつかげ','夏影','← すぎさわ　ほしみ →'],300,150,'#f2efe4','#1d2a33',32),st2:sign(['ほしみ','星見','なつかげ 　　　　 →'],300,150,'#f2efe4','#1d2a33',32),
-  time:sign(['時刻表','毎時数本運行','ワンマン列車'],180,170,'#f8f6ee','#222',28),town:sign(['ようこそ','夏影町へ'],240,130,'#d8c9a0','#3a2a18',44),
+  time:(skipSign(180,170),null),town:sign(['ようこそ','夏影町へ'],240,130,'#d8c9a0','#3a2a18',44),
   trail:sign(['星見山 登山口','山頂まで 約二十分'],320,100,'#6b4a2c','#f4ead0',34),peak:sign(['星見山 山頂','標高 六三二米'],280,100,'#6b4a2c','#f4ead0',34),shr:sign(['夏影神社'],60,220,'#3b2a1c','#e8c878',40,true),
   old:sign(['古峰の社'],60,200,'#4a4236','#cfc6a8',38,true),view:sign(['鉄道見晴らし台'],300,70,'#6b4a2c','#f4ead0',34),rest:sign(['中腹の眺め'],260,70,'#6b4a2c','#f4ead0',34),
   xa:sign(['踏　切'],160,30,'#e8c22c','#111',24),xb:sign(['注　意'],160,30,'#e8c22c','#111',24)};
@@ -480,7 +480,7 @@ function buildWorld(){
     door(.42,0,hd+.06,1.05,2.1);
     h.box(0,2.45,0,2*hw+.04,.07,2*hd+.04,trim,15);
     for(const s of[-.8,.8])h.box(s,.4,-.62,1.2,.06,.4,0x8a6238,1);
-    board(h,-.6,1.55,-.88,.8,.75,SG.time,0,false);act(-.6,1.5,-.8,'時刻表を見る',()=>panel(st.name+'駅 時刻表',train.schedule(i)));
+    {const sh=trainSheets(i,st.name),see=k=>showTT(st.name+'駅 時刻表',sh,train.schedule(i).split('\n')[0],k);sh.forEach((s,k)=>{const bx=k?.45:-.6;board(h,bx,1.55,-.88,.64,.96,ttSign(s),0,false);act(bx,1.5,-.8,'時刻表を見る（'+s.label+'）',()=>see(k))})}
     lamp(0,2.1,0,1.2);h.box(0,2.38,0,.8,.05,.14,0xfff6da,8)});
    raise(cx,cz,PI/2,Y,h=>{const top=roof(h,2*hd+.1,2*hw,2.52,'gable',hex(0x3e4658),15);
     for(const s of[-1,1])for(let k=1;k<8;k++){const t=k/8,zz=s*lerp(hw+.75,0,t),yy=lerp(2.4,top,t)+.02;h.tube([-hd-.8,yy,zz],[hd+.8,yy,zz],.018,.018,0x59627a,15,4)}
