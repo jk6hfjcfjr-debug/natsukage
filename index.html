@@ -64,27 +64,33 @@ const trs=(x,y,z,a)=>{const c=cos(a),s=sin(a);return new Float32Array([c,0,-s,0,
 const hex=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];
 let F=null;
 class Geo{
- constructor(lod){this.v=[];this.lod=lod}
+ constructor(lod){this.v=[];this.lod=lod;this.k=[];this.shut=0} /* k: per triangle, 1 = face of a closed solid */
  vert(p,n,c,u,w,m){if(F){p=[F.x+p[0]*F.c+p[2]*F.s,F.y+p[1],F.z-p[0]*F.s+p[2]*F.c];n=[n[0]*F.c+n[2]*F.s,n[1],-n[0]*F.s+n[2]*F.c]}this.v.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],u,w,m)}
  tri(a,b,c,col,m,uv,ns){let n;if(!ns){const ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2],bx=c[0]-a[0],by=c[1]-a[1],bz=c[2]-a[2];n=[ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx];const l=hypot(...n)||1;n=n.map(v=>v/l)}
-  const u=uv||[[0,0],[1,0],[1,1]];[a,b,c].forEach((p,i)=>this.vert(p,ns?ns[i]:n,col,u[i][0],u[i][1],m))}
+  this.k.push(this.shut);const u=uv||[[0,0],[1,0],[1,1]];[a,b,c].forEach((p,i)=>this.vert(p,ns?ns[i]:n,col,u[i][0],u[i][1],m))}
  quad(a,b,c,d,col,m=0,uv){const u=uv||[[0,0],[1,0],[1,1],[0,1]];this.tri(a,b,c,col,m,[u[0],u[1],u[2]]);this.tri(a,c,d,col,m,[u[0],u[2],u[3]])}
  /* box centred at x,z with base y; yaw a */
  box(x,y,z,w,h,d,col,m=0,a=0){if(this.lod){const s=[abs(w),abs(h),abs(d)].sort((p,q)=>p-q);if(s[1]<.12||s[0]<.016)return fineAt(x,z).box(x,y,z,w,h,d,col,m,a)}
   const c=cos(a),s=sin(a),P=(i,j,k)=>[x+i*w/2*c+k*d/2*s,y+j*h,z-i*w/2*s+k*d/2*c];col=typeof col=='number'?hex(col):col;
   const q=(p,r,t,u)=>this.quad(P(...p),P(...r),P(...t),P(...u),col,m);
-  q([-1,0,1],[1,0,1],[1,1,1],[-1,1,1]);q([1,0,-1],[-1,0,-1],[-1,1,-1],[1,1,-1]);q([1,0,1],[1,0,-1],[1,1,-1],[1,1,1]);q([-1,0,-1],[-1,0,1],[-1,1,1],[-1,1,-1]);q([-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]);q([-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1])}
+  this.shut=w>0&&h>0&&d>0&&m!=35?1:0;q([-1,0,1],[1,0,1],[1,1,1],[-1,1,1]);q([1,0,-1],[-1,0,-1],[-1,1,-1],[1,1,-1]);q([1,0,1],[1,0,-1],[1,1,-1],[1,1,1]);q([-1,0,-1],[-1,0,1],[-1,1,1],[-1,1,-1]);q([-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]);q([-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1]);this.shut=0}
  /* tapered tube between two points */
  tube(a,b,r0,r1,col,m=0,n=7){if(this.lod){const r=max(r0,r1);if(r<=.06&&r>=.016)return fineAt(a[0],a[2]).tube(a,b,r0,r1,col,m,n)}
   col=typeof col=='number'?hex(col):col;let d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];const l=hypot(...d)||1;d=d.map(v=>v/l);const up=abs(d[1])>.9?[1,0,0]:[0,1,0];
   let s=[d[1]*up[2]-d[2]*up[1],d[2]*up[0]-d[0]*up[2],d[0]*up[1]-d[1]*up[0]];const sl=hypot(...s);s=s.map(v=>v/sl);const t=[d[1]*s[2]-d[2]*s[1],d[2]*s[0]-d[0]*s[2],d[0]*s[1]-d[1]*s[0]];
+  this.shut=max(r0,r1)<=.16?1:0; /* outward faces; a thin pole's open end is too small to look into */
   for(let i=0;i<n;i++){const N=k=>{const q=k/n*PI*2;return [s[0]*cos(q)+t[0]*sin(q),s[1]*cos(q)+t[1]*sin(q),s[2]*cos(q)+t[2]*sin(q)]},n0=N(i),n1=N(i+1),P=(o,r,v)=>[o[0]+v[0]*r,o[1]+v[1]*r,o[2]+v[2]*r];
-   const A=P(a,r0,n0),B=P(a,r0,n1),C=P(b,r1,n1),D=P(b,r1,n0);this.tri(A,B,C,col,m,null,[n0,n1,n1]);this.tri(A,C,D,col,m,null,[n0,n1,n0])}}
+   const A=P(a,r0,n0),B=P(a,r0,n1),C=P(b,r1,n1),D=P(b,r1,n0);this.tri(A,B,C,col,m,null,[n0,n1,n1]);this.tri(A,C,D,col,m,null,[n0,n1,n0])}this.shut=0}
  /* noisy ellipsoid (rocks, shrubs) */
  blob(x,y,z,rx,ry,rz,col,m=0,j=.3,n=8){col=typeof col=='number'?hex(col):col;const P=(i,k)=>{const u=i/n*PI*2,v=k/(n-2)*PI,q=1+(hash((i%n)*3.1+x,k*7.7+z)-.5)*j*2*(k>0&&k<n-2?1:0);return [x+cos(u)*sin(v)*rx*q,y-cos(v)*ry*q,z+sin(u)*sin(v)*rz*q]};
-  for(let i=0;i<n;i++)for(let k=0;k<n-2;k++){const sh=.85+hash(i+x,k+z)*.3,c2=col.map(v=>v*sh);this.tri(P(i,k),P(i,k+1),P(i+1,k+1),c2,m);this.tri(P(i,k),P(i+1,k+1),P(i+1,k),c2,m)}}
+  this.shut=1;for(let i=0;i<n;i++)for(let k=0;k<n-2;k++){const sh=.85+hash(i+x,k+z)*.3,c2=col.map(v=>v*sh);this.tri(P(i,k),P(i,k+1),P(i+1,k+1),c2,m);this.tri(P(i,k),P(i+1,k+1),P(i+1,k),c2,m)}this.shut=0}
  mesh(){return mesh(new Float32Array(this.v))}
+ /* for scenery the camera is never inside of: drawn with backface culling. A box only ever shows its outer
+    faces; everything else (cards, roofs, paving, wide open tubes) gets a second, reversed copy so it looks as before. */
+ solidMesh(){const v=this.v,more=[];this.k.forEach((shut,t)=>{if(!shut)for(const j of[0,2,1])for(let i=0,o=t*36+j*12;i<12;i++)more.push(v[o+i])});
+  const d=new Float32Array(v.length+more.length);d.set(v);d.set(more,v.length);const m=mesh(d);m.mesh.material=solid_();return m}
 }
+let solidMat;const solid_=()=>solidMat||(solidMat=material(VS,FS,null,{side:THREE.FrontSide}));
 /* every mesh is instanced (plain ones once, at the origin) so one shader serves all */
 const ONE=new THREE.InstancedInterleavedBuffer(new Float32Array([0,0,0,0,1,1,0,0]),8),U={};
 let worldMat;
@@ -92,13 +98,25 @@ const free=b=>b.onUpload(function(){this.array=null}); /* keep the phone's memor
 function object(geo){const o=new THREE.Mesh(geo,worldMat||(worldMat=material(VS,FS)));o.frustumCulled=false;o.matrixAutoUpdate=o.matrixWorldAutoUpdate=false;return o}
 function geometry(attrs,iv,count){const g=new THREE.InstancedBufferGeometry();for(const k in attrs)g.setAttribute(k,attrs[k]);
  g.setAttribute('iP',new THREE.InterleavedBufferAttribute(iv,4,0));g.setAttribute('iS',new THREE.InterleavedBufferAttribute(iv,4,4));g.instanceCount=count;return g}
+/* smaller boxes inside a wide mesh: it is drawn when any one of them can be seen, so a chunk that only
+   pokes a corner of its overall box into view is skipped. Costs no extra draw calls. */
+function partsOf(mn,mx,each){const span=max(mx[0]-mn[0],mx[2]-mn[2]);if(span<16)return null;const S=max(10,span/5),cells=new Map();
+ each((x0,y0,z0,x1,y1,z1)=>{const k=floor((x0+x1)/2/S)*4096+floor((z0+z1)/2/S);let b=cells.get(k);if(!b)cells.set(k,[x0,y0,z0,x1,y1,z1]);else{b[0]=min(b[0],x0);b[1]=min(b[1],y0);b[2]=min(b[2],z0);b[3]=max(b[3],x1);b[4]=max(b[4],y1);b[5]=max(b[5],z1)}});
+ return[...cells.values()]}
 function mesh(data){const b=new THREE.InterleavedBuffer(data,12),A=(n,o)=>new THREE.InterleavedBufferAttribute(b,n,o),
  attrs={position:A(3,0),aP:A(3,0),aN:A(3,3),aC:A(3,6),aU:A(2,9),aM:A(1,11)};
  let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<data.length;i+=12)for(let k=0;k<3;k++){mn[k]=min(mn[k],data[i+k]);mx[k]=max(mx[k],data[i+k])}
- free(b);const geo=geometry(attrs,ONE,1);return{attrs,geo,mesh:object(geo),n:data.length/12,c:mn.map((v,k)=>(v+mx[k])/2),r:hypot(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])/2}}
+ const parts=partsOf(mn,mx,add=>{for(let i=0;i<data.length;i+=36){const A=k=>min(data[i+k],data[i+12+k],data[i+24+k]),B=k=>max(data[i+k],data[i+12+k],data[i+24+k]);add(A(0),A(1),A(2),B(0),B(1),B(2))}});
+ free(b);const geo=geometry(attrs,ONE,1);return{parts,mn,mx,attrs,geo,mesh:object(geo),n:data.length/12,c:mn.map((v,k)=>(v+mx[k])/2),r:hypot(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])/2}}
 /* instanced set: list of [x,y,z,rot,scale,tint] */
 function instanced(base,list){const d=new Float32Array(list.length*8);list.forEach((p,i)=>d.set([p[0],p[1],p[2],p[3],p[4],p[5],hash(p[0],p[2])*6.28,0],i*8));
- const iv=new THREE.InstancedInterleavedBuffer(d,8);free(iv);const geo=geometry(base.attrs,iv,list.length);return{geo,mesh:object(geo),n:base.n,count:list.length}}
+ const iv=new THREE.InstancedInterleavedBuffer(d,8);free(iv);const geo=geometry(base.attrs,iv,list.length);
+ /* box round every placement: any turn of the prototype, its scale, and room for the wind to sway it */
+ const r=max(...[base.mn,base.mx].flatMap(a=>[base.mn,base.mx].map(b=>hypot(a[0],b[2])))),mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+ const boxes=list.map(p=>{const s=p[4],R=r*s+1;return[p[0]-R,p[1]+base.mn[1]*s-.5,p[2]-R,p[0]+R,p[1]+base.mx[1]*s+.5,p[2]+R]});
+ for(const b of boxes)for(let k=0;k<3;k++){mn[k]=min(mn[k],b[k]);mx[k]=max(mx[k],b[k+3])}
+ const parts=partsOf(mn,mx,add=>{for(const b of boxes)add(...b)});
+ return{parts,mn,mx,geo,mesh:object(geo),n:base.n,count:list.length}}
 
 /* ---------- shaders ---------- */
 function material(vs,fs,extra,opt){const head='precision highp float;precision highp int;precision highp sampler2DShadow;\n';
@@ -504,6 +522,7 @@ function house(w,d,type,opt={}){const g=opt.g,tin=type=='tin',old=type=='old'||t
  const win=(px,pz,alongX,len,face)=>{const s=1.7,side=(len-s)/2;for(const k of[-1,1])alongX?wb(px+k*(s/2+side/2),pz,side,.14):wb(px,pz+k*(s/2+side/2),.14,side);
   const sill=alongX?[s,.14]:[.14,s];wb(px,pz,...sill,y,.9);g.box(px,y+2.1,pz,sill[0],H-2.1,sill[1],wc,wm);glass(px,y+.9,pz,s,1.2,alongX,old);wall(px-sill[0]/2,pz-sill[1]/2,px+sill[0]/2,pz+sill[1]/2,y,y+H);
   if(two){const q=alongX?[px,pz+face*.09]:[px+face*.09,pz];g.box(q[0],y+3.4,q[1],alongX?1.5:.05,1.1,alongX?.05:1.5,0x90a8ac,7);g.box(q[0],y+3.35,q[1],alongX?1.6:.1,.06,alongX?.1:1.6,0xd8d8d2,4)}};
+ if(!ab)occluder(0,y,0,w,H,d);
  win(x0,0,false,d,-1);win(x1,0,false,d,1);win(0,bz,true,w,-1);
  /* front */
  const dw=1.5,dx=-w*.22,r0=dx+dw/2,rw=x1-r0;wb((x0+dx-dw/2)/2,fz,dx-dw/2-x0,.14);wb(r0+.25,fz,.5,.14);wb(x1-.25,fz,.5,.14);wb(r0+rw/2,fz,rw-1,.14,y,.55);g.box(r0+rw/2,y+2.2,fz,rw-1,H-2.2,.14,wc,wm);
@@ -531,7 +550,7 @@ function house(w,d,type,opt={}){const g=opt.g,tin=type=='tin',old=type=='old'||t
  if(opt.laundry){const lx=x1+.75;for(const s of[-1.6,1.6])g.tube([lx,-.6,s],[lx,1.9,s],.05,.05,0x9aa0a0,4);g.tube([lx,1.82,-1.6],[lx,1.82,1.6],.025,.025,0xc8b070,0);
   [0xffffff,0x6f9fd0,0xf2e8d8,0xd97d6a,0xffffff].forEach((c,i)=>{const q=-1.4+i*.57,len=rr(.5,1),C=hex(c);g.tri([lx,1.8,q],[lx,1.8,q+.48],[lx,1.8-len,q+.48],C,14,[[0,0],[1,0],[1,1]]);g.tri([lx,1.8,q],[lx,1.8-len,q+.48],[lx,1.8-len,q],C,14,[[0,0],[1,1],[0,1]])})}}
 /* storehouse */
-function kura(g,look){const W=look?[0xe6e2d6,0x6a5a4c,0xc8b088,0xf0ece4,0x8a8a86,0xd8c8a8][look.col]:0xe6e2d6,R=look?look.roof:0x50565e,B=look&&look.shape?0x6a4a34:0x4a4e54;g.box(0,-3,0,4.3,3.3,4.3,0x8d897e,11);solid(g,0,.3,0,4,3.6,4,W,10);g.box(0,.3,0,4.12,1.1,4.12,B,3);g.box(0,.3,2.06,1.2,2,.08,0x3a2a1c,1);g.box(0,2.7,2.05,.7,.6,.1,0x2a2a2a,4);roof(g,4,4,3.9,'gable',hex(R));for(const px of[-2,2])g.tri([px,3.9,-2],[px,3.9,2],[px,4.95,0],hex(W),10)}
+function kura(g,look){const W=look?[0xe6e2d6,0x6a5a4c,0xc8b088,0xf0ece4,0x8a8a86,0xd8c8a8][look.col]:0xe6e2d6,R=look?look.roof:0x50565e,B=look&&look.shape?0x6a4a34:0x4a4e54;g.box(0,-3,0,4.3,3.3,4.3,0x8d897e,11);solid(g,0,.3,0,4,3.6,4,W,10);occluder(0,.3,0,4,3.6,4);g.box(0,.3,0,4.12,1.1,4.12,B,3);g.box(0,.3,2.06,1.2,2,.08,0x3a2a1c,1);g.box(0,2.7,2.05,.7,.6,.1,0x2a2a2a,4);roof(g,4,4,3.9,'gable',hex(R));for(const px of[-2,2])g.tri([px,3.9,-2],[px,3.9,2],[px,4.95,0],hex(W),10)}
 /* place a building: pad the lot, then run the builder in its own frame */
 const lots=[];
 function reserve(x,z,a,hw,hd,y){const p={x,z,a,c:cos(a),s:sin(a),hw,hd,y};pads.push(p);return p}
@@ -970,8 +989,8 @@ function buildTerrain(){
   const cache=new Map(),V=(x,z)=>{const k=x*10000+z;let v=cache.get(k);if(!v){const y=hf(x,z),n=N(x,z),c=col(x,z,y);cache.set(k,v={p:[x,y,z],n,c})}return v};
   const put=v=>g.vert(v.p,v.n,v.c[0],v.c[1],v.c[2],5);
   for(let z=z0;z<z0+size;z+=step)for(let x=x0;x<x0+size;x+=step){if(hole&&x>=-480&&x<480&&z>=-480&&z<480)continue;const q=[V(x,z),V(x,z+step),V(x+step,z+step),V(x+step,z)];for(const i of[0,1,3,1,2,3])put(q[i])}
-  if(skirt)for(const[ax,az,dx,dz]of[[x0,z0,1,0],[x0,z0+size,1,0],[x0,z0,0,1],[x0+size,z0,0,1]])for(let t=0;t<size;t+=step){const a=V(ax+dx*t,az+dz*t),b=V(ax+dx*(t+step),az+dz*(t+step)),low=v=>({p:[v.p[0],v.p[1]-skirt,v.p[2]],n:v.n,c:v.c});for(const v of[a,b,low(b),a,low(b),low(a)])put(v)}
-  return g.v.length?g.mesh():null};
+  if(skirt)for(const[ax,az,dx,dz]of[[x0,z0,1,0],[x0,z0+size,1,0],[x0,z0,0,1],[x0+size,z0,0,1]])for(let t=0;t<size;t+=step){const a=V(ax+dx*t,az+dz*t),b=V(ax+dx*(t+step),az+dz*(t+step)),low=v=>({p:[v.p[0],v.p[1]-skirt,v.p[2]],n:v.n,c:v.c});for(const v of[a,b,low(b),a,low(b),low(a),a,low(b),b,a,low(a),low(b)])put(v)}
+  if(!g.v.length)return null;const m=g.mesh();m.mesh.material=solid_();return m};
  for(let z=-480;z<480;z+=96)for(let x=-480;x<480;x+=96)terrain.push({x:x+48,z:z+48,hi:make(x,z,96,2,ground,1.2),lo:make(x,z,96,8,ground,4)});
  for(let z=-1440;z<1440;z+=480)for(let x=-1440;x<1440;x+=480){const m=make(x,z,480,24,height,8,true);if(m)terrain.push({x:x+240,z:z+240,lo:m})}
  /* height map for mountain shadows: 6m cells over 1536m */
@@ -981,12 +1000,68 @@ function buildTerrain(){
     if(i%3==2){g.blob(x,y+2.6,z,rr(2,3.6),rr(2.4,3.6),rr(2,3.6),[0x365a2a,0x4a6a30][i%2],30,.3,4);continue}
     const w=rr(6,10),d=rr(5,7),h=rr(3,5.4),wc=[0xe4e1d6,0xc7bda6,0x9fa8a6,0xd9d0bc][floor(rnd()*4)],rc=hex([0x3b4048,0x4a5568,0x6a3b32,0x66625f][floor(rnd()*4)]);g.box(x,y,z,w,h,d,wc,15);
     for(const s of[-1,1])g.quad([x-w/2-.4,y+h,z+s*(d/2+.4)],[x+w/2+.4,y+h,z+s*(d/2+.4)],[x+w/2+.4,y+h+1.5,z],[x-w/2-.4,y+h+1.5,z],rc,2);for(const s of[-1,1])g.tri([x+s*w/2,y+h,z-d/2],[x+s*w/2,y+h,z+d/2],[x+s*w/2,y+h+1.4,z],hex(wc),15)}}
-  for(const g of cells.values())statics.push(g.mesh())}
+  for(const g of cells.values())statics.push(g.solidMesh())}
  buildInteriors();
- for(const g of chunks.values())if(g.v.length)statics.push(g.mesh());chunks.clear();
- for(const g of fineChunks.values())if(g.v.length)fines.push(g.mesh());fineChunks.clear();
- for(const g of detailChunks.values())if(g.v.length)details.push(g.mesh());detailChunks.clear();
+ for(const g of chunks.values())if(g.v.length)statics.push(g.solidMesh());chunks.clear();
+ for(const g of fineChunks.values())if(g.v.length)fines.push(g.solidMesh());fineChunks.clear();
+ for(const g of detailChunks.values())if(g.v.length)details.push(g.solidMesh());detailChunks.clear();
 }
+/* ---------- visibility: what a given camera can see ----------
+   Render-side only. Nothing here reads or writes game state (simulation, collision, interaction),
+   and it takes the camera as an argument, so every client in a shared world culls for its own view
+   and hidden things keep living as usual.
+   frustum: axis-aligned boxes against the six planes.
+   occlusion: solid house bodies and hills drawn into a tiny depth buffer on the CPU, then boxes are
+   tested against it in the same frame (no GPU queries, so nothing pops in a frame late). */
+const occluders=[];
+/* a solid, see-nothing-through block, in the frame of the current raise(); shrunk so it never over-hides */
+function occluder(x,y,z,w,h,d){const[wx,wz]=toW(x,z),o={x:wx,z:wz,y0:y+(F?F.y:0)+.1,y1:y+(F?F.y:0)+h-.1,c:F?F.c:1,s:F?F.s:0,hw:w/2-.2,hd:d/2-.2};if(o.hw>.3&&o.hd>.3)occluders.push(o)}
+
+/* hills: a 12 m grid lying at or below the real ground, kept only where the land actually rises */
+const HC=12,HN=81,HH=new Float32Array(HN*HN),hillCells=[];
+function buildOccluders(){for(let j=0;j<HN;j++)for(let i=0;i<HN;i++){let m=1e9;const x=i*HC-480,z=j*HC-480;for(let v=-HC;v<=HC;v+=2)for(let u=-HC;u<=HC;u+=2)m=min(m,ground(x+u,z+v));HH[j*HN+i]=m-.3}
+ for(let j=0;j<HN-1;j++)for(let i=0;i<HN-1;i++){const h=[HH[j*HN+i],HH[j*HN+i+1],HH[(j+1)*HN+i+1],HH[(j+1)*HN+i]];if(max(...h)>2.5)hillCells.push({x:i*HC-480,z:j*HC-480,h})}}
+
+const Viewer=(()=>{
+ const NEAR=.6,cull={frustum:true,occlusion:true,parts:true,stats:{tested:0,outside:0,hidden:0}};
+ let M,P,W=0,H=0,D=new Float32Array(1),useOcc=false,eye;
+ /* clip-space points; w is kept for depth (1/w is linear across the screen) */
+ const clip=(x,y,z)=>[M[0]*x+M[4]*y+M[8]*z+M[12],M[1]*x+M[5]*y+M[9]*z+M[13],M[3]*x+M[7]*y+M[11]*z+M[15]];
+ function tri(a,b,c){const ax=a[0],ay=a[1],bx=b[0],by=b[1],cx=c[0],cy=c[1];let area=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);if(abs(area)<1e-3)return;
+  const x0=max(0,floor(min(ax,bx,cx))),x1=min(W-1,floor(max(ax,bx,cx))),y0=max(0,floor(min(ay,by,cy))),y1=min(H-1,floor(max(ay,by,cy))),k=1/area;
+  for(let y=y0;y<=y1;y++){const py=y+.5;for(let x=x0;x<=x1;x++){const px=x+.5,u=((bx-px)*(cy-py)-(by-py)*(cx-px))*k,v=((cx-px)*(ay-py)-(cy-py)*(ax-px))*k,w=1-u-v;if(u<0||v<0||w<0)continue;
+    const d=u*a[2]+v*b[2]+w*c[2],i=y*W+x;if(d>D[i])D[i]=d}}}
+ /* world polygon: clip against the near distance, project, fan */
+ function poly(pts){const q=pts.map(p=>clip(p[0],p[1],p[2])),o=[];for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length],ia=a[2]>NEAR,ib=b[2]>NEAR;if(ia)o.push(a);if(ia!=ib){const t=(NEAR-a[2])/(b[2]-a[2]);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,NEAR])}}
+  if(o.length<3)return;const s=o.map(p=>[(p[0]/p[2]*.5+.5)*W,(p[1]/p[2]*.5+.5)*H,1/p[2]]);for(let i=1;i<s.length-1;i++)tri(s[0],s[i],s[i+1])}
+ const outside=(x0,y0,z0,x1,y1,z1)=>{for(const p of P)if(p[0]*(p[0]>0?x1:x0)+p[1]*(p[1]>0?y1:y0)+p[2]*(p[2]>0?z1:z0)+p[3]<0)return true;return false};
+ function drawOccluders(){D.fill(0);const[ex,ey,ez]=eye;
+  for(const o of occluders){const dx=o.x-ex,dz=o.z-ez;if(dx*dx+dz*dz>150*150)continue;const r=o.hw+o.hd;if(outside(o.x-r,o.y0,o.z-r,o.x+r,o.y1,o.z+r))continue;
+   /* camera in the block's own frame: only the faces turned toward it are drawn */
+   const u=-dx*o.c+dz*o.s,v=-dx*o.s-dz*o.c;if(abs(u)<o.hw+.6&&abs(v)<o.hd+.6&&ey>o.y0-.6&&ey<o.y1+.6)continue;
+   const p=(i,y,k)=>[o.x+i*o.hw*o.c+k*o.hd*o.s,y,o.z-i*o.hw*o.s+k*o.hd*o.c],face=(a,b,c,d)=>poly([a,b,c,d]);
+   for(const i of[-1,1])if(u*i>o.hw)face(p(i,o.y0,-1),p(i,o.y0,1),p(i,o.y1,1),p(i,o.y1,-1));
+   for(const k of[-1,1])if(v*k>o.hd)face(p(-1,o.y0,k),p(1,o.y0,k),p(1,o.y1,k),p(-1,o.y1,k));
+   if(ey>o.y1)face(p(-1,o.y1,-1),p(1,o.y1,-1),p(1,o.y1,1),p(-1,o.y1,1))}
+  for(const c of hillCells){const dx=c.x+HC/2-ex,dz=c.z+HC/2-ez;if(dx*dx+dz*dz>260*260)continue;const h=c.h,x=c.x,z=c.z;if(outside(x,min(...h),z,x+HC,max(...h),z+HC))continue;
+   const a=[x,h[0],z],b=[x+HC,h[1],z],d=[x+HC,h[2],z+HC],e=[x,h[3],z+HC];poly([a,b,d]);poly([a,d,e])}}
+ /* true when every pixel the box could touch already has something nearer */
+ function covered(x0,y0,z0,x1,y1,z1){let l=1e9,r=-1e9,b=1e9,t=-1e9,near=0;
+  for(let k=0;k<8;k++){const q=clip(k&1?x1:x0,k&2?y1:y0,k&4?z1:z0);if(q[2]<=NEAR)return false;const i=1/q[2],x=(q[0]*i*.5+.5)*W,y=(q[1]*i*.5+.5)*H;if(x<l)l=x;if(x>r)r=x;if(y<b)b=y;if(y>t)t=y;if(i>near)near=i}
+  const X0=max(0,floor(l)-1),X1=min(W-1,floor(r)+1),Y0=max(0,floor(b)-1),Y1=min(H-1,floor(t)+1);if(X0>X1||Y0>Y1)return false;near*=1.002;
+  for(let y=Y0;y<=Y1;y++)for(let x=X0,i=y*W+X0;x<=X1;x++,i++)if(D[i]<=near)return false;return true}
+ /* set up for one camera. occlude: only for the view the player actually sees (never shadows or mirrors) */
+ cull.begin=(vp,planeSet,camPos,occlude,aspect)=>{M=vp;P=planeSet;eye=camPos;useOcc=occlude&&cull.occlusion;
+  if(useOcc){const w=aspect<1?112:200,h=clamp(Math.round(w/aspect),64,240);if(w!=W||h!=H){W=w;H=h;D=new Float32Array(W*H)}cull.stats.tested=cull.stats.outside=cull.stats.hidden=0;drawOccluders()}};
+ cull.box=(x0,y0,z0,x1,y1,z1)=>{const count=useOcc;if(count)cull.stats.tested++;
+  if(cull.frustum&&outside(x0,y0,z0,x1,y1,z1)){if(count)cull.stats.outside++;return false}
+  if(useOcc&&covered(x0,y0,z0,x1,y1,z1)){cull.stats.hidden++;return false}return true};
+ /* anything built by mesh()/instanced() */
+ cull.see=m=>{if(!cull.box(m.mn[0],m.mn[1],m.mn[2],m.mx[0],m.mx[1],m.mx[2]))return false;if(!m.parts||!cull.parts)return true;
+  for(const b of m.parts){if(cull.frustum&&outside(...b))continue;if(useOcc&&covered(...b))continue;return true}if(useOcc)cull.stats.hidden++;return false};
+ /* moving things (vehicles, trains, later other players): a centre and a reach */
+ cull.sphere=(x,y,z,r)=>cull.box(x-r,y-r,z-r,x+r,y+r,z+r);
+ return cull})();
 /* ---------- signboard lettering: each business gets a face that suits its trade ----------
    one line per face: key | family | Google Fonts file | the sign texts drawn in it (lines of one sign are joined).
    after editing the texts run: python3 src/make_fonts.py <google/fonts checkout> */
@@ -1349,7 +1424,7 @@ function heisei(L){const{w,d}=L,g=geoAt(L.x,L.z),x1=w/2,fz=d/2,y=.45,H1=2.7,H2=2
  let up=[0xe9e2cf,0xd9dcd8,0xe6d3bd,0xcfd8dc,0xf0eee6,0xd8c9a8][v],low=[0x9a7058,0x8d9094,0xb89a80,0x7c8890,0xc8bca8,0x8a6a50][v],rc=hex([0x3b4048,0x4a5568,0x6a3b32,0x3f4f4a,0x55585e,0x7a4638][floor(rnd()*6)]),tile=v%2==0;
  if(look)rc=hex(look.roof);const shape=look?look.shape:0,balcony=!look||look.balcony;
  g.box(0,-.6,0,w+.1,1.05,d+.1,0x9c988e,15);for(let u=-x1+1;u<x1;u+=1.8)g.box(u,.1,fz+.06,.36,.18,.02,0x222222,4);
- solid(g,0,y,0,w,H1,d,low,15);solid(g,0,y+H1,0,w,H2,d,up,15);
+ solid(g,0,y,0,w,H1,d,low,15);solid(g,0,y+H1,0,w,H2,d,up,15);occluder(0,y,0,w,H1+H2,d);
  /* siding courses and corner trim */
  for(let k=1;k<(tile?11:6);k++){const yy=y+k*H1/(tile?11:6);g.box(0,yy,0,w+.012,.012,d+.012,tile?0xd0c4b4:0x6a645c,15)}
  for(let k=1;k<6;k++)g.box(0,y+H1+k*.43,0,w+.01,.01,d+.01,0xb4b0a4,15);
@@ -1388,7 +1463,7 @@ function heisei(L){const{w,d}=L,g=geoAt(L.x,L.z),x1=w/2,fz=d/2,y=.45,H1=2.7,H2=2
  antenna(dtl(),shed||front||hip?0:x1*.55,ry-.05,shed?fz*.6:0);utilities(dtl(),w,d,y)}
 function shopHouse(L){const{w,d,opt}=L,g=geoAt(L.x,L.z),x1=w/2,fz=d/2,y=.2,H1=2.9,H2=2.45,top=y+H1+H2;
  const wc=hex(opt.wall||0xd9d0bc),rc=hex(opt.roof||0x4d4a4a),k=opt.sign??(opt.name&&opt.name[0]=='駅'?1:0),band=[0x2f5c46,0x8a3426,0x2a4a7a,0x8a6420][k%4];
- g.box(0,-.6,0,w+.1,.8,d+.1,0x9c988e,15);solid(g,0,y+H1,0,w,H2,d,opt.wall||0xd9d0bc,15);
+ g.box(0,-.6,0,w+.1,.8,d+.1,0x9c988e,15);solid(g,0,y+H1,0,w,H2,d,opt.wall||0xd9d0bc,15);occluder(0,y+H1,0,w,H2,d);
  /* open shop front and a room you can walk into */
  shell(g,{x1,zb:-fz,zf:fz,y,H:H1,out:opt.wall||0xd9d0bc,floor:k%2?0x7a5a3a:0x8d8a82,fm:k%2?1:0});
  furnish(I=>fitShop(I,tradeOf(opt.name||''),opt.name||'',{x1:x1-.14,zb:-fz+.02,zf:fz,y,H:H1}));
@@ -1461,7 +1536,7 @@ function crate(d,x,y,z,col){d.box(x,y,z,.5,.28,.36,col,15);for(let i=0;i<4;i++)f
 function eatery(title,text,dishes){return()=>panel(title,text,dishes.map(([n,m])=>[n+'を頼む',()=>{audio.door();toast(m)}]))}
 /* 駅前食堂 はるや */
 function diner(L){const{w,d}=L,g=geoAt(L.x,L.z),D=dtl(),x1=w/2,fz=d/2,y=.15,H1=3,H2=2.25,top=y+H1+H2,S=SHOPART;
- g.box(0,-.6,0,w+.1,.75,d+.1,0x9c988e,15);shell(g,{x1,zb:-fz,zf:fz,y,H:H1,door:1.4,out:0xe2d6bc,floor:0x7a5a3a,fm:1,trim:0x4a3020});furnish(I=>fitDiner(I,{x1:x1-.14,zb:-fz+.02,zf:fz,y,H:H1}));solid(g,0,y+H1,0,w,H2,d,0xd6c7a8,15);
+ g.box(0,-.6,0,w+.1,.75,d+.1,0x9c988e,15);shell(g,{x1,zb:-fz,zf:fz,y,H:H1,door:1.4,out:0xe2d6bc,floor:0x7a5a3a,fm:1,trim:0x4a3020});furnish(I=>fitDiner(I,{x1:x1-.14,zb:-fz+.02,zf:fz,y,H:H1}));solid(g,0,y+H1,0,w,H2,d,0xd6c7a8,15);occluder(0,y+H1,0,w,H2,d);
  const ry=roof(g,w,d,top,'gable',hex(0x6a3a30),2);for(const a of[-x1,x1])g.tri([a,top,-fz],[a,top,fz],[a,ry-.14,0],hex(0xd6c7a8),15);antenna(D,-x1*.5,ry-.05,0);utilities(D,w,d,y);
  /* tiled lower wall and timber posts */
  for(const s of[-1,1])g.box(s*(x1+1.4)/2,y,fz+.02,x1-1.4,.64,.05,0x5a3a2a,11);for(const a of[-x1+.08,x1-.08])g.box(a,y,fz+.06,.15,H1,.1,0x4a3020,1);
@@ -1553,7 +1628,7 @@ function schoolWindows(g,x,y,z,w){ /* a bay of sliding windows with a high trans
  g.box(x,y,z,w,1.75,.06,0x8aa2ac,7);for(let k=0;k<=4;k++)g.box(x-w/2+k*w/4,y-.03,z+.02,.055,1.81,.08,0xc9ced0,15);
  for(const h of[0,1.28,1.75])g.box(x,y+h-.03,z+.02,w+.08,.065,.1,0xc9ced0,15);g.box(x,y-.14,z+.08,w+.18,.08,.22,0xb8b4a8,3)}
 function mainBlock(g){const X=-8,Z=-17,W=56,D=9,F_=3.5,H=F_*3,zf=Z+D/2,zb=Z-D/2,wallC=0xe9e4d2,band=0xb86a4c,rail=0xd5dad8;
- solid(g,X,0,Z,W,H,D,wallC,10);g.box(X,-.2,Z,W+.2,.75,D+.2,0x9a968a,3);
+ solid(g,X,0,Z,W,H,D,wallC,10);occluder(X,0,Z,W,H,D);g.box(X,-.2,Z,W+.2,.75,D+.2,0x9a968a,3);
  g.box(X,H,Z,W+.5,.28,D+.5,0xbdb8a8,3);
  for(const[dz,w,d]of[[D/2,W+.5,.18],[-D/2,W+.5,.18]])g.box(X,H+.28,Z+dz,w,.42,d,wallC,10);for(const s of[-1,1])g.box(X+s*W/2,H+.28,Z,.18,.42,D+.5,wallC,10);
  meshFence(g,X-W/2+.5,zf-.4,X+W/2-.5,zf-.4,H+.28,1.4,false);
@@ -1584,7 +1659,7 @@ function mainBlock(g){const X=-8,Z=-17,W=56,D=9,F_=3.5,H=F_*3,zf=Z+D/2,zb=Z-D/2,
  board(g,X,3.5,ez+3.2,4.6,.62,TSG.schoolH,0,false);
  act(X,1.4,ez+1.2,'昇降口をのぞく',()=>panel('昇降口','ずらりと並んだ下駄箱に\n上履きがまばらに残っている。\n\n廊下の奥からピアノの音がする。'))}
 function gym(g){const X=32,Z=-10,W=17,D=26,H=6,R=2.6,wallC=0xe4ded0,zf=Z+D/2,zb=Z-D/2,N=12;
- solid(g,X,0,Z,W,H,D,wallC,10);g.box(X,-.2,Z,W+.2,.8,D+.2,0x8c887c,3);
+ solid(g,X,0,Z,W,H,D,wallC,10);occluder(X,0,Z,W,H,D);g.box(X,-.2,Z,W+.2,.8,D+.2,0x8c887c,3);
  const Y=t=>H+sin(t*PI)*R;
  for(let i=0;i<N;i++){const a=i/N,b=(i+1)/N,xa=X-W/2-.4+(W+.8)*a,xb=X-W/2-.4+(W+.8)*b,ya=Y(a),yb=Y(b);
   g.quad([xa,ya,zf+.5],[xb,yb,zf+.5],[xb,yb,zb-.5],[xa,ya,zb-.5],hex(0x5c7c8c),15);
@@ -2243,6 +2318,9 @@ function buildTruck(){const g=new Geo(),W=0xf1f3f0,DK=0x17191b,glass=0x52646e,P=
   for(let k=0;k<10;k++){const a=k/10*Math.PI,b=(k+1)/10*Math.PI;g.tube([x+Math.cos(a)*.35,y+Math.sin(a)*.35,s*.72],[x+Math.cos(b)*.35,y+Math.sin(b)*.35,s*.72],.035,.035,0x2a2d30,4,6)}}
  truck=g.mesh()}
 
+/* the truck is world state: it is placed by the simulation, never by drawing (which now skips what is hidden) */
+function placeTruck(){const P0=roads[0].pts,k=clamp(floor(truckX),0,P0.length-2),t=truckX-k,a=P0[k],b=P0[k+1],an=atan2(-(b[1]-a[1])*truckD,(b[0]-a[0])*truckD),l=hypot(b[0]-a[0],b[1]-a[1]),off=1.2*truckD,x=lerp(a[0],b[0],t)-(b[1]-a[1])/l*off,z=lerp(a[1],b[1],t)+(b[0]-a[0])/l*off;if(!traffic.taken)Object.assign(traffic,{x,z,a:an,y:max(lerp(a[2],b[2],t),ground(x,z))+.07})}
+
 /* ---------- renderer ---------- */
 let skyMat,waterMat,shadowRT,refRT,skyObj,rainObj,sprayObj,flyObj,scale=1,quality=1,SH=2048,frameNo=0;
 const world=new THREE.Scene();world.matrixWorldAutoUpdate=false;
@@ -2270,31 +2348,31 @@ function initGL(){
   return still(new Type(g,material(PVS,PFS,{uKind:{value:kind}},{transparent:true,depthWrite:false})))};
  rainObj=particles(THREE.LineSegments,0,0);sprayObj=particles(THREE.Points,1,1400);flyObj=particles(THREE.Points,2,90)}
 function planes(m){const p=[];for(let i=0;i<3;i++)for(const s of[1,-1]){const a=m[3]+s*m[i],b=m[7]+s*m[4+i],c=m[11]+s*m[8+i],d=m[15]+s*m[12+i],l=hypot(a,b,c);p.push([a/l,b/l,c/l,d/l])}return p}
-const vis=(P,x,y,z,r)=>P.every(p=>p[0]*x+p[1]*y+p[2]*z+p[3]>-r);
 const I=ident(),pool=[];let list=[],used=0;
 /* queue one mesh for the current pass; moving things borrow a pooled object per placement */
 function draw(m,model){if(!model){list.push(m.mesh);return}const o=pool[used]||(pool[used]=object(m.geo));used++;o.geometry=m.geo;o.matrixWorld.fromArray(model);list.push(o)}
 function scene(vp,mode){ /* mode 0 main, 1 shadow, 2 reflection */
- const P=planes(vp),cx=player.cam[0],cz=player.cam[2];
- for(const t of terrain){const d=hypot(t.x-cx,t.z-cz),m=t.hi&&d<(mode==0?175:mode==1?110:0)*max(.75,quality)?t.hi:t.lo;if(mode==1&&(!t.hi||d>140))continue;if(mode==2&&(!t.hi||d>260))continue;if(vis(P,...m.c,m.r))draw(m)}
- for(const m of statics){const d=hypot(m.c[0]-cx,m.c[2]-cz)-m.r;if(d<(mode==1?60:mode==2?120:700)&&vis(P,...m.c,m.r))draw(m)}
- if(mode==0)for(const m of interiors)if(hypot(m.c[0]-cx,m.c[2]-cz)<26&&vis(P,...m.c,m.r))draw(m);
- if(mode==0)for(const m of details)if(hypot(m.c[0]-cx,m.c[2]-cz)-m.r<55*max(.75,quality)&&vis(P,...m.c,m.r))draw(m);
- if(mode==0)for(const m of fines)if(hypot(m.c[0]-cx,m.c[2]-cz)-m.r<60*max(.75,quality)&&vis(P,...m.c,m.r))draw(m);
- for(const d of doors)if(hypot(d.x-cx,d.z-cz)<90)draw(d.m,mul(trs(d.x,d.y,d.z,d.a),trs(-d.open*d.w*.96,0,0,0)));
- for(let i=0;i<CARS;i++){const c=train.car(i),mm=trs(c.x,0,c.z,c.a);if(!vis(P,c.x,2,c.z,9))continue;draw(train.m,mm);if(mode==0&&Math.hypot(c.x-cx,c.z-cz)<45)draw(train.inner,mm);if(!player.inTrain)draw(train.glass,mm);
+ Viewer.begin(vp,planes(vp),player.cam,mode==0,cv.width/cv.height);
+ const cx=player.cam[0],cz=player.cam[2],see=Viewer.see,ball=Viewer.sphere;
+ for(const t of terrain){const d=hypot(t.x-cx,t.z-cz),m=t.hi&&d<(mode==0?175:mode==1?110:0)*max(.75,quality)?t.hi:t.lo;if(mode==1&&(!t.hi||d>140))continue;if(mode==2&&(!t.hi||d>260))continue;if(see(m))draw(m)}
+ for(const m of statics){const d=hypot(m.c[0]-cx,m.c[2]-cz)-m.r;if(d<(mode==1?60:mode==2?120:700)&&see(m))draw(m)}
+ if(mode==0)for(const m of interiors)if(hypot(m.c[0]-cx,m.c[2]-cz)<26&&see(m))draw(m);
+ if(mode==0)for(const m of details)if(hypot(m.c[0]-cx,m.c[2]-cz)-m.r<55*max(.75,quality)&&see(m))draw(m);
+ if(mode==0)for(const m of fines)if(hypot(m.c[0]-cx,m.c[2]-cz)-m.r<60*max(.75,quality)&&see(m))draw(m);
+ for(const d of doors)if(hypot(d.x-cx,d.z-cz)<90&&ball(d.x,d.y+1.2,d.z,d.w*2+1.2))draw(d.m,mul(trs(d.x,d.y,d.z,d.a),trs(-d.open*d.w*.96,0,0,0)));
+ for(let i=0;i<CARS;i++){const c=train.car(i),mm=trs(c.x,0,c.z,c.a);if(!ball(c.x,2,c.z,9))continue;draw(train.m,mm);if(mode==0&&Math.hypot(c.x-cx,c.z-cz)<45)draw(train.inner,mm);if(!player.inTrain)draw(train.glass,mm);
    draw(train.cab,i==CARS-1?mm:mul(mm,trs(0,0,0,Math.PI)));if(i==0){draw(train.panto,mm);draw(train.bellows,mul(mm,trs(CARLEN/2,0,0,0)))}for(const s of[-1,1])for(const lx of[-4.2,4.2]){const off=s<0?train.open*(lx<0?-1.35:1.35):0;const dm=mul(mm,trs(lx+off,0,s*(off?1.53:1.45),0));draw(train.door,dm);if(!player.inTrain)draw(train.dglass,mul(dm,trs(0,0,s*.03,0)))}}
- {const P0=roads[0].pts,k=clamp(floor(truckX),0,P0.length-2),t=truckX-k,a=P0[k],b=P0[k+1],an=atan2(-(b[1]-a[1])*truckD,(b[0]-a[0])*truckD),l=hypot(b[0]-a[0],b[1]-a[1]),off=1.2*truckD,x=lerp(a[0],b[0],t)-(b[1]-a[1])/l*off,z=lerp(a[1],b[1],t)+(b[0]-a[0])/l*off;if(!traffic.taken){Object.assign(traffic,{x,z,a:an,y:max(lerp(a[2],b[2],t),ground(x,z))+.07});draw(truck,trs(x,traffic.y,z,an))}}
- drawVehicles(draw,mode,cx,cz,(x,y,z,r)=>vis(P,x,y,z,r));
+ if(!traffic.taken&&ball(traffic.x,traffic.y+1,traffic.z,3))draw(truck,trs(traffic.x,traffic.y,traffic.z,traffic.a));
+ drawVehicles(draw,mode,cx,cz,ball);
  if(mode!=2)for(const m of placed){const d=hypot(m.position.x-cx,m.position.z-cz);if(d<(mode==1?80:220))list.push(m)}
  const farR=170*max(.7,quality);
  for(const s of sets){if(s.sup&&hypot(s.sup.x-cx,s.sup.z-cz)-90>farR)continue;const d=hypot(s.x-cx,s.z-cz)-s.S*.7,t=s.type,tree=s.lo!=null;let set;
   if(tree){const near=(mode==0?62:45)*quality;if(mode==1&&d>75)continue;if(mode==2&&d>240)continue;set=d<near&&mode!=2?s.hi:s.lo;if(d>900)continue}
   else if(t=='ricefar'){if(mode!=0||d<=36*quality||d>210*quality)continue;set=s.hi}
   else{if(mode!=0&&!(mode==1&&t=='shrub'&&d<40))continue;const range=(t=='rice'?34:t=='grass'?38:t=='shrub'||t=='susuki'?120:t=='fern'?55:65)*quality;if(d>range)continue;set=s.hi}
-  if(!vis(P,s.x,s.y+4,s.z,s.S*.75+14+(tree?0:20)))continue;set.geo.instanceCount=t=='rice'&&d>19?set.count>>1:set.count;list.push(set.mesh)}
- if(mode==0)drawFar(P,cx,cz,farR)}
-function drawFar(P,cx,cz,farR){for(const s of farSets){const d=hypot(s.x-cx,s.z-cz)-90;if(d<=farR||d>1000||!vis(P,s.x,s.y+6,s.z,112))continue;for(const set of s.sets)list.push(set.mesh)}}
+  if(!see(set))continue;set.geo.instanceCount=t=='rice'&&d>19?set.count>>1:set.count;list.push(set.mesh)}
+ if(mode==0)drawFar(cx,cz,farR)}
+function drawFar(cx,cz,farR){for(const s of farSets){const d=hypot(s.x-cx,s.z-cz)-90;if(d<=farR||d>1000)continue;for(const set of s.sets)if(Viewer.see(set))list.push(set.mesh)}}
 function setCommon(s){const v=(n,a)=>U[n].value=a;
  v('uSun',s.sun);v('uSunCol',s.sc);v('uZen',s.zen);v('uHor',s.hor);v('uCam',player.cam);v('uT',time);v('uFog',W.fog);v('uCloud',W.cloud);v('uNight',s.night);v('uWind',W.wind);v('uRain',W.rain);v('uWet',W.wet);v('uRainbow',W.bow*(1-s.night))}
 let time=0,fovY=1.1;
@@ -2317,14 +2395,15 @@ function render(){
  if(!odd){
   const span=55,fc=[e[0]+dir[0]*28,player.y,e[2]+dir[2]*28],snap=span*2/SH*4,c=fc.map(v=>Math.round(v/snap)*snap),ld=s.sun,eye=[c[0]+ld[0]*200,c[1]+ld[1]*200,c[2]+ld[2]*200];
   const lp=ortho(span,1,420),lview=lookDir(eye,ld.map(v=>-v)),light=mul(lp,lview);U.uLight.value.fromArray(light);
+  solidMat.side=THREE.DoubleSide;solidMat.polygonOffset=true;solidMat.polygonOffsetFactor=1.5;solidMat.polygonOffsetUnits=3;
   U.uShadow.value=null;U.uDepthOnly.value=1;U.uClip.value=0;worldMat.polygonOffset=true;worldMat.polygonOffsetFactor=1.5;worldMat.polygonOffsetUnits=3;
   begin();scene(light,1);for(const m of placed)m.traverse(o=>{if(o.isMesh)o.material=shadowOnly});
   renderer.setRenderTarget(shadowRT);renderer.clear();pass(shadowRT,lp,lview);
-  for(const m of placed)m.traverse(o=>{if(o.isMesh)o.material=o.mat0});worldMat.polygonOffset=false}
+  for(const m of placed)m.traverse(o=>{if(o.isMesh)o.material=o.mat0});worldMat.polygonOffset=false;solidMat.polygonOffset=false;solidMat.side=THREE.FrontSide}
  U.uShadow.value=shadowRT.depthTexture;U.uDepthOnly.value=0;
  /* planar reflection for the lower river; away from the water a sky-only image is enough */
  if((odd||frameNo<3)&&e[1]<45&&e[1]>0){const mir=new Float32Array(I);mir[5]=-1;const rview=mul(view,mir),rvp=mul(proj,rview),wet=abs(e[0]-riverX(e[2]))<90;
-  U.uRef.value=null;U.uClip.value=1;U.uCam.value=[e[0],-e[1],e[2]];U.uInv.value=inv(rvp);begin(skyObj);if(wet)scene(rvp,2);renderer.setRenderTarget(refRT);renderer.clear();pass(refRT,proj,rview);U.uClip.value=0;U.uCam.value=e}
+  U.uRef.value=null;U.uClip.value=1;U.uCam.value=[e[0],-e[1],e[2]];U.uInv.value=inv(rvp);begin(skyObj);if(wet)scene(rvp,2);solidMat.side=THREE.DoubleSide;renderer.setRenderTarget(refRT);renderer.clear();pass(refRT,proj,rview);solidMat.side=THREE.FrontSide;U.uClip.value=0;U.uCam.value=e}
  /* main view: sky, world, then water and particles */
  U.uRef.value=refRT.texture;U.uRes.value=[w,h];U.uInv.value=inv(VP);
  begin(skyObj,sunLight,skyLight);scene(VP,0);list.push(water.m.mesh);
@@ -2352,6 +2431,7 @@ function update(dt){
  time+=dt;hour=(hour+dt*24/DAY)%24;weatherUpdate(dt);train.update(dt);
  for(const d of doors){d.open=clamp(d.open+(d.to?dt:-dt)*2,0,1);d.wl.y1=d.open>.6?d.wl.y0:d.top}
  {const P0=roads[0].pts,a=P0[floor(truckX)],b=P0[floor(truckX)+1];if(!near(a[0],a[1],4))truckX+=truckD*dt*6/hypot(b[0]-a[0],b[1]-a[1]);if(truckX>P0.length-2||truckX<1){truckD=-truckD;truckX=clamp(truckX,1,P0.length-2)}}
+ placeTruck();
  
  const P=player;let mx=move[0]+(keys.KeyD||0)-(keys.KeyA||0),mz=move[1]+(keys.KeyS||0)-(keys.KeyW||0);
  if(keys.ArrowLeft)P.yaw+=dt*1.6;if(keys.ArrowRight)P.yaw-=dt*1.6;
@@ -2398,11 +2478,11 @@ function loop(t){requestAnimationFrame(loop);const real=(t-last)/1000||.016,dt=m
  if((uiT+=dt)>.12){uiT=0;const h=floor(hour),m=floor((hour-h)*60);$('clock').textContent=`${h}:${String(m).padStart(2,'0')}　${wsel}`;
   const r=reachable(),tg=$('tag');let best,bd=1e9;for(const q of r){const d=hypot(q.p[0]-innerWidth/2,q.p[1]-innerHeight/2);if(d<bd){bd=d;best=q}}
   if(best){tg.hidden=false;tg.style.left=clamp(best.p[0],60,innerWidth-60)+'px';tg.style.top=best.p[1]+'px';tg.textContent=best.a.label}else tg.hidden=true}}
-async function boot(){try{await loadModels();buildWorld();train.build();buildTruck();buildVehicles();initGL();water.m=water.mesh();water.m.mesh.material=waterMat;buildMenu();player.cam=[0,10,100];
+async function boot(){try{await loadModels();buildWorld();train.build();buildTruck();buildVehicles();buildOccluders();placeTruck();initGL();water.m=water.mesh();water.m.mesh.material=waterMat;buildMenu();player.cam=[0,10,100];
   const go=$('go');go.disabled=false;go.textContent='町を歩く';go.onclick=()=>{started=true;$('title').hidden=true;$('hud').hidden=false;audio.start();snd.load();toast('左で歩く ・ 右で見まわす ・ タップで触れる');player.cam=[player.x,player.y+1.6,player.z]};
   $('off').onclick=dismount;
   $('mb').onclick=()=>{$('menu').hidden=!$('menu').hidden;$('panel').hidden=true};
-  window.__g={acts,bareAt,vehicles,mount,dismount,callVehicle,pedal,snd,audio,interiors,sets,doors_:doors,terrain,statics,vegPlots,parked,wallBits,atlasUsed:()=>ay+arow,details,PARK,BR,paddies,roads,lots,walls,roadAt,ground,player,train,TRAIL,STATIONS,railZ,riverX,doors,train_acts:()=>trainActs(),set:(o)=>{if(o.hour!=null)hour=o.hour;if(o.w){wsel=o.w;autoW=false;[W.cloud,W.fog,W.rain,W.wet,W.wind]=WT[o.w]}},go:()=>go.onclick(),stat:()=>({statics:statics.length,lots:lots.length,roads:roads.length,sets:sets.length,paddies:paddies.length,err:renderer.getContext().getError(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,models:placed.length}),acts,update};
+  window.__g={Viewer,occluders,hillCells,drawList:()=>list,fines,farSets,acts,bareAt,vehicles,mount,dismount,callVehicle,pedal,snd,audio,interiors,sets,doors_:doors,terrain,statics,vegPlots,parked,wallBits,atlasUsed:()=>ay+arow,details,PARK,BR,paddies,roads,lots,walls,roadAt,ground,player,train,TRAIL,STATIONS,railZ,riverX,doors,train_acts:()=>trainActs(),set:(o)=>{if(o.hour!=null)hour=o.hour;if(o.w){wsel=o.w;autoW=false;[W.cloud,W.fog,W.rain,W.wet,W.wind]=WT[o.w]}},go:()=>go.onclick(),stat:()=>({statics:statics.length,lots:lots.length,roads:roads.length,sets:sets.length,paddies:paddies.length,err:renderer.getContext().getError(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,models:placed.length}),acts,update};
   requestAnimationFrame(loop)}catch(e){console.error(e);$('go').textContent='読み込みに失敗しました: '+e.message}}
 (document.fonts?Promise.all([loadSignFonts(),Promise.race([document.fonts.load('bold 40px "Shippori Mincho"'),new Promise(r=>setTimeout(r,1500))])]):Promise.resolve()).catch(()=>{}).then(()=>setTimeout(boot,30));
 </script>

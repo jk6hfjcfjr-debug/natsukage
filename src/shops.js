@@ -56,7 +56,7 @@ function crate(d,x,y,z,col){d.box(x,y,z,.5,.28,.36,col,15);for(let i=0;i<4;i++)f
 function eatery(title,text,dishes){return()=>panel(title,text,dishes.map(([n,m])=>[n+'を頼む',()=>{audio.door();toast(m)}]))}
 /* 駅前食堂 はるや */
 function diner(L){const{w,d}=L,g=geoAt(L.x,L.z),D=dtl(),x1=w/2,fz=d/2,y=.15,H1=3,H2=2.25,top=y+H1+H2,S=SHOPART;
- g.box(0,-.6,0,w+.1,.75,d+.1,0x9c988e,15);shell(g,{x1,zb:-fz,zf:fz,y,H:H1,door:1.4,out:0xe2d6bc,floor:0x7a5a3a,fm:1,trim:0x4a3020});furnish(I=>fitDiner(I,{x1:x1-.14,zb:-fz+.02,zf:fz,y,H:H1}));solid(g,0,y+H1,0,w,H2,d,0xd6c7a8,15);
+ g.box(0,-.6,0,w+.1,.75,d+.1,0x9c988e,15);shell(g,{x1,zb:-fz,zf:fz,y,H:H1,door:1.4,out:0xe2d6bc,floor:0x7a5a3a,fm:1,trim:0x4a3020});furnish(I=>fitDiner(I,{x1:x1-.14,zb:-fz+.02,zf:fz,y,H:H1}));solid(g,0,y+H1,0,w,H2,d,0xd6c7a8,15);occluder(0,y+H1,0,w,H2,d);
  const ry=roof(g,w,d,top,'gable',hex(0x6a3a30),2);for(const a of[-x1,x1])g.tri([a,top,-fz],[a,top,fz],[a,ry-.14,0],hex(0xd6c7a8),15);antenna(D,-x1*.5,ry-.05,0);utilities(D,w,d,y);
  /* tiled lower wall and timber posts */
  for(const s of[-1,1])g.box(s*(x1+1.4)/2,y,fz+.02,x1-1.4,.64,.05,0x5a3a2a,11);for(const a of[-x1+.08,x1-.08])g.box(a,y,fz+.06,.15,H1,.1,0x4a3020,1);

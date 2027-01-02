@@ -204,6 +204,9 @@ function buildTruck(){const g=new Geo(),W=0xf1f3f0,DK=0x17191b,glass=0x52646e,P=
   for(let k=0;k<10;k++){const a=k/10*Math.PI,b=(k+1)/10*Math.PI;g.tube([x+Math.cos(a)*.35,y+Math.sin(a)*.35,s*.72],[x+Math.cos(b)*.35,y+Math.sin(b)*.35,s*.72],.035,.035,0x2a2d30,4,6)}}
  truck=g.mesh()}
 
+/* the truck is world state: it is placed by the simulation, never by drawing (which now skips what is hidden) */
+function placeTruck(){const P0=roads[0].pts,k=clamp(floor(truckX),0,P0.length-2),t=truckX-k,a=P0[k],b=P0[k+1],an=atan2(-(b[1]-a[1])*truckD,(b[0]-a[0])*truckD),l=hypot(b[0]-a[0],b[1]-a[1]),off=1.2*truckD,x=lerp(a[0],b[0],t)-(b[1]-a[1])/l*off,z=lerp(a[1],b[1],t)+(b[0]-a[0])/l*off;if(!traffic.taken)Object.assign(traffic,{x,z,a:an,y:max(lerp(a[2],b[2],t),ground(x,z))+.07})}
+
 /* ---------- renderer ---------- */
 let skyMat,waterMat,shadowRT,refRT,skyObj,rainObj,sprayObj,flyObj,scale=1,quality=1,SH=2048,frameNo=0;
 const world=new THREE.Scene();world.matrixWorldAutoUpdate=false;
@@ -231,31 +234,31 @@ function initGL(){
   return still(new Type(g,material(PVS,PFS,{uKind:{value:kind}},{transparent:true,depthWrite:false})))};
  rainObj=particles(THREE.LineSegments,0,0);sprayObj=particles(THREE.Points,1,1400);flyObj=particles(THREE.Points,2,90)}
 function planes(m){const p=[];for(let i=0;i<3;i++)for(const s of[1,-1]){const a=m[3]+s*m[i],b=m[7]+s*m[4+i],c=m[11]+s*m[8+i],d=m[15]+s*m[12+i],l=hypot(a,b,c);p.push([a/l,b/l,c/l,d/l])}return p}
-const vis=(P,x,y,z,r)=>P.every(p=>p[0]*x+p[1]*y+p[2]*z+p[3]>-r);
 const I=ident(),pool=[];let list=[],used=0;
 /* queue one mesh for the current pass; moving things borrow a pooled object per placement */
 function draw(m,model){if(!model){list.push(m.mesh);return}const o=pool[used]||(pool[used]=object(m.geo));used++;o.geometry=m.geo;o.matrixWorld.fromArray(model);list.push(o)}
 function scene(vp,mode){ /* mode 0 main, 1 shadow, 2 reflection */
- const P=planes(vp),cx=player.cam[0],cz=player.cam[2];
- for(const t of terrain){const d=hypot(t.x-cx,t.z-cz),m=t.hi&&d<(mode==0?175:mode==1?110:0)*max(.75,quality)?t.hi:t.lo;if(mode==1&&(!t.hi||d>140))continue;if(mode==2&&(!t.hi||d>260))continue;if(vis(P,...m.c,m.r))draw(m)}
- for(const m of statics){const d=hypot(m.c[0]-cx,m.c[2]-cz)-m.r;if(d<(mode==1?60:mode==2?120:700)&&vis(P,...m.c,m.r))draw(m)}
- if(mode==0)for(const m of interiors)if(hypot(m.c[0]-cx,m.c[2]-cz)<26&&vis(P,...m.c,m.r))draw(m);
- if(mode==0)for(const m of details)if(hypot(m.c[0]-cx,m.c[2]-cz)-m.r<55*max(.75,quality)&&vis(P,...m.c,m.r))draw(m);
- if(mode==0)for(const m of fines)if(hypot(m.c[0]-cx,m.c[2]-cz)-m.r<60*max(.75,quality)&&vis(P,...m.c,m.r))draw(m);
- for(const d of doors)if(hypot(d.x-cx,d.z-cz)<90)draw(d.m,mul(trs(d.x,d.y,d.z,d.a),trs(-d.open*d.w*.96,0,0,0)));
- for(let i=0;i<CARS;i++){const c=train.car(i),mm=trs(c.x,0,c.z,c.a);if(!vis(P,c.x,2,c.z,9))continue;draw(train.m,mm);if(mode==0&&Math.hypot(c.x-cx,c.z-cz)<45)draw(train.inner,mm);if(!player.inTrain)draw(train.glass,mm);
+ Viewer.begin(vp,planes(vp),player.cam,mode==0,cv.width/cv.height);
+ const cx=player.cam[0],cz=player.cam[2],see=Viewer.see,ball=Viewer.sphere;
+ for(const t of terrain){const d=hypot(t.x-cx,t.z-cz),m=t.hi&&d<(mode==0?175:mode==1?110:0)*max(.75,quality)?t.hi:t.lo;if(mode==1&&(!t.hi||d>140))continue;if(mode==2&&(!t.hi||d>260))continue;if(see(m))draw(m)}
+ for(const m of statics){const d=hypot(m.c[0]-cx,m.c[2]-cz)-m.r;if(d<(mode==1?60:mode==2?120:700)&&see(m))draw(m)}
+ if(mode==0)for(const m of interiors)if(hypot(m.c[0]-cx,m.c[2]-cz)<26&&see(m))draw(m);
+ if(mode==0)for(const m of details)if(hypot(m.c[0]-cx,m.c[2]-cz)-m.r<55*max(.75,quality)&&see(m))draw(m);
+ if(mode==0)for(const m of fines)if(hypot(m.c[0]-cx,m.c[2]-cz)-m.r<60*max(.75,quality)&&see(m))draw(m);
+ for(const d of doors)if(hypot(d.x-cx,d.z-cz)<90&&ball(d.x,d.y+1.2,d.z,d.w*2+1.2))draw(d.m,mul(trs(d.x,d.y,d.z,d.a),trs(-d.open*d.w*.96,0,0,0)));
+ for(let i=0;i<CARS;i++){const c=train.car(i),mm=trs(c.x,0,c.z,c.a);if(!ball(c.x,2,c.z,9))continue;draw(train.m,mm);if(mode==0&&Math.hypot(c.x-cx,c.z-cz)<45)draw(train.inner,mm);if(!player.inTrain)draw(train.glass,mm);
    draw(train.cab,i==CARS-1?mm:mul(mm,trs(0,0,0,Math.PI)));if(i==0){draw(train.panto,mm);draw(train.bellows,mul(mm,trs(CARLEN/2,0,0,0)))}for(const s of[-1,1])for(const lx of[-4.2,4.2]){const off=s<0?train.open*(lx<0?-1.35:1.35):0;const dm=mul(mm,trs(lx+off,0,s*(off?1.53:1.45),0));draw(train.door,dm);if(!player.inTrain)draw(train.dglass,mul(dm,trs(0,0,s*.03,0)))}}
- {const P0=roads[0].pts,k=clamp(floor(truckX),0,P0.length-2),t=truckX-k,a=P0[k],b=P0[k+1],an=atan2(-(b[1]-a[1])*truckD,(b[0]-a[0])*truckD),l=hypot(b[0]-a[0],b[1]-a[1]),off=1.2*truckD,x=lerp(a[0],b[0],t)-(b[1]-a[1])/l*off,z=lerp(a[1],b[1],t)+(b[0]-a[0])/l*off;if(!traffic.taken){Object.assign(traffic,{x,z,a:an,y:max(lerp(a[2],b[2],t),ground(x,z))+.07});draw(truck,trs(x,traffic.y,z,an))}}
- drawVehicles(draw,mode,cx,cz,(x,y,z,r)=>vis(P,x,y,z,r));
+ if(!traffic.taken&&ball(traffic.x,traffic.y+1,traffic.z,3))draw(truck,trs(traffic.x,traffic.y,traffic.z,traffic.a));
+ drawVehicles(draw,mode,cx,cz,ball);
  if(mode!=2)for(const m of placed){const d=hypot(m.position.x-cx,m.position.z-cz);if(d<(mode==1?80:220))list.push(m)}
  const farR=170*max(.7,quality);
  for(const s of sets){if(s.sup&&hypot(s.sup.x-cx,s.sup.z-cz)-90>farR)continue;const d=hypot(s.x-cx,s.z-cz)-s.S*.7,t=s.type,tree=s.lo!=null;let set;
   if(tree){const near=(mode==0?62:45)*quality;if(mode==1&&d>75)continue;if(mode==2&&d>240)continue;set=d<near&&mode!=2?s.hi:s.lo;if(d>900)continue}
   else if(t=='ricefar'){if(mode!=0||d<=36*quality||d>210*quality)continue;set=s.hi}
   else{if(mode!=0&&!(mode==1&&t=='shrub'&&d<40))continue;const range=(t=='rice'?34:t=='grass'?38:t=='shrub'||t=='susuki'?120:t=='fern'?55:65)*quality;if(d>range)continue;set=s.hi}
-  if(!vis(P,s.x,s.y+4,s.z,s.S*.75+14+(tree?0:20)))continue;set.geo.instanceCount=t=='rice'&&d>19?set.count>>1:set.count;list.push(set.mesh)}
- if(mode==0)drawFar(P,cx,cz,farR)}
-function drawFar(P,cx,cz,farR){for(const s of farSets){const d=hypot(s.x-cx,s.z-cz)-90;if(d<=farR||d>1000||!vis(P,s.x,s.y+6,s.z,112))continue;for(const set of s.sets)list.push(set.mesh)}}
+  if(!see(set))continue;set.geo.instanceCount=t=='rice'&&d>19?set.count>>1:set.count;list.push(set.mesh)}
+ if(mode==0)drawFar(cx,cz,farR)}
+function drawFar(cx,cz,farR){for(const s of farSets){const d=hypot(s.x-cx,s.z-cz)-90;if(d<=farR||d>1000)continue;for(const set of s.sets)if(Viewer.see(set))list.push(set.mesh)}}
 function setCommon(s){const v=(n,a)=>U[n].value=a;
  v('uSun',s.sun);v('uSunCol',s.sc);v('uZen',s.zen);v('uHor',s.hor);v('uCam',player.cam);v('uT',time);v('uFog',W.fog);v('uCloud',W.cloud);v('uNight',s.night);v('uWind',W.wind);v('uRain',W.rain);v('uWet',W.wet);v('uRainbow',W.bow*(1-s.night))}
 let time=0,fovY=1.1;
@@ -278,14 +281,15 @@ function render(){
  if(!odd){
   const span=55,fc=[e[0]+dir[0]*28,player.y,e[2]+dir[2]*28],snap=span*2/SH*4,c=fc.map(v=>Math.round(v/snap)*snap),ld=s.sun,eye=[c[0]+ld[0]*200,c[1]+ld[1]*200,c[2]+ld[2]*200];
   const lp=ortho(span,1,420),lview=lookDir(eye,ld.map(v=>-v)),light=mul(lp,lview);U.uLight.value.fromArray(light);
+  solidMat.side=THREE.DoubleSide;solidMat.polygonOffset=true;solidMat.polygonOffsetFactor=1.5;solidMat.polygonOffsetUnits=3;
   U.uShadow.value=null;U.uDepthOnly.value=1;U.uClip.value=0;worldMat.polygonOffset=true;worldMat.polygonOffsetFactor=1.5;worldMat.polygonOffsetUnits=3;
   begin();scene(light,1);for(const m of placed)m.traverse(o=>{if(o.isMesh)o.material=shadowOnly});
   renderer.setRenderTarget(shadowRT);renderer.clear();pass(shadowRT,lp,lview);
-  for(const m of placed)m.traverse(o=>{if(o.isMesh)o.material=o.mat0});worldMat.polygonOffset=false}
+  for(const m of placed)m.traverse(o=>{if(o.isMesh)o.material=o.mat0});worldMat.polygonOffset=false;solidMat.polygonOffset=false;solidMat.side=THREE.FrontSide}
  U.uShadow.value=shadowRT.depthTexture;U.uDepthOnly.value=0;
  /* planar reflection for the lower river; away from the water a sky-only image is enough */
  if((odd||frameNo<3)&&e[1]<45&&e[1]>0){const mir=new Float32Array(I);mir[5]=-1;const rview=mul(view,mir),rvp=mul(proj,rview),wet=abs(e[0]-riverX(e[2]))<90;
-  U.uRef.value=null;U.uClip.value=1;U.uCam.value=[e[0],-e[1],e[2]];U.uInv.value=inv(rvp);begin(skyObj);if(wet)scene(rvp,2);renderer.setRenderTarget(refRT);renderer.clear();pass(refRT,proj,rview);U.uClip.value=0;U.uCam.value=e}
+  U.uRef.value=null;U.uClip.value=1;U.uCam.value=[e[0],-e[1],e[2]];U.uInv.value=inv(rvp);begin(skyObj);if(wet)scene(rvp,2);solidMat.side=THREE.DoubleSide;renderer.setRenderTarget(refRT);renderer.clear();pass(refRT,proj,rview);solidMat.side=THREE.FrontSide;U.uClip.value=0;U.uCam.value=e}
  /* main view: sky, world, then water and particles */
  U.uRef.value=refRT.texture;U.uRes.value=[w,h];U.uInv.value=inv(VP);
  begin(skyObj,sunLight,skyLight);scene(VP,0);list.push(water.m.mesh);
@@ -313,6 +317,7 @@ function update(dt){
  time+=dt;hour=(hour+dt*24/DAY)%24;weatherUpdate(dt);train.update(dt);
  for(const d of doors){d.open=clamp(d.open+(d.to?dt:-dt)*2,0,1);d.wl.y1=d.open>.6?d.wl.y0:d.top}
  {const P0=roads[0].pts,a=P0[floor(truckX)],b=P0[floor(truckX)+1];if(!near(a[0],a[1],4))truckX+=truckD*dt*6/hypot(b[0]-a[0],b[1]-a[1]);if(truckX>P0.length-2||truckX<1){truckD=-truckD;truckX=clamp(truckX,1,P0.length-2)}}
+ placeTruck();
  
  const P=player;let mx=move[0]+(keys.KeyD||0)-(keys.KeyA||0),mz=move[1]+(keys.KeyS||0)-(keys.KeyW||0);
  if(keys.ArrowLeft)P.yaw+=dt*1.6;if(keys.ArrowRight)P.yaw-=dt*1.6;
@@ -359,10 +364,10 @@ function loop(t){requestAnimationFrame(loop);const real=(t-last)/1000||.016,dt=m
  if((uiT+=dt)>.12){uiT=0;const h=floor(hour),m=floor((hour-h)*60);$('clock').textContent=`${h}:${String(m).padStart(2,'0')}　${wsel}`;
   const r=reachable(),tg=$('tag');let best,bd=1e9;for(const q of r){const d=hypot(q.p[0]-innerWidth/2,q.p[1]-innerHeight/2);if(d<bd){bd=d;best=q}}
   if(best){tg.hidden=false;tg.style.left=clamp(best.p[0],60,innerWidth-60)+'px';tg.style.top=best.p[1]+'px';tg.textContent=best.a.label}else tg.hidden=true}}
-async function boot(){try{await loadModels();buildWorld();train.build();buildTruck();buildVehicles();initGL();water.m=water.mesh();water.m.mesh.material=waterMat;buildMenu();player.cam=[0,10,100];
+async function boot(){try{await loadModels();buildWorld();train.build();buildTruck();buildVehicles();buildOccluders();placeTruck();initGL();water.m=water.mesh();water.m.mesh.material=waterMat;buildMenu();player.cam=[0,10,100];
   const go=$('go');go.disabled=false;go.textContent='町を歩く';go.onclick=()=>{started=true;$('title').hidden=true;$('hud').hidden=false;audio.start();snd.load();toast('左で歩く ・ 右で見まわす ・ タップで触れる');player.cam=[player.x,player.y+1.6,player.z]};
   $('off').onclick=dismount;
   $('mb').onclick=()=>{$('menu').hidden=!$('menu').hidden;$('panel').hidden=true};
-  window.__g={acts,bareAt,vehicles,mount,dismount,callVehicle,pedal,snd,audio,interiors,sets,doors_:doors,terrain,statics,vegPlots,parked,wallBits,atlasUsed:()=>ay+arow,details,PARK,BR,paddies,roads,lots,walls,roadAt,ground,player,train,TRAIL,STATIONS,railZ,riverX,doors,train_acts:()=>trainActs(),set:(o)=>{if(o.hour!=null)hour=o.hour;if(o.w){wsel=o.w;autoW=false;[W.cloud,W.fog,W.rain,W.wet,W.wind]=WT[o.w]}},go:()=>go.onclick(),stat:()=>({statics:statics.length,lots:lots.length,roads:roads.length,sets:sets.length,paddies:paddies.length,err:renderer.getContext().getError(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,models:placed.length}),acts,update};
+  window.__g={Viewer,occluders,hillCells,drawList:()=>list,fines,farSets,acts,bareAt,vehicles,mount,dismount,callVehicle,pedal,snd,audio,interiors,sets,doors_:doors,terrain,statics,vegPlots,parked,wallBits,atlasUsed:()=>ay+arow,details,PARK,BR,paddies,roads,lots,walls,roadAt,ground,player,train,TRAIL,STATIONS,railZ,riverX,doors,train_acts:()=>trainActs(),set:(o)=>{if(o.hour!=null)hour=o.hour;if(o.w){wsel=o.w;autoW=false;[W.cloud,W.fog,W.rain,W.wet,W.wind]=WT[o.w]}},go:()=>go.onclick(),stat:()=>({statics:statics.length,lots:lots.length,roads:roads.length,sets:sets.length,paddies:paddies.length,err:renderer.getContext().getError(),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,models:placed.length}),acts,update};
   requestAnimationFrame(loop)}catch(e){console.error(e);$('go').textContent='読み込みに失敗しました: '+e.message}}
 (document.fonts?Promise.all([loadSignFonts(),Promise.race([document.fonts.load('bold 40px "Shippori Mincho"'),new Promise(r=>setTimeout(r,1500))])]):Promise.resolve()).catch(()=>{}).then(()=>setTimeout(boot,30));

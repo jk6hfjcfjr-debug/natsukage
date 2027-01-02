@@ -24,27 +24,33 @@ const trs=(x,y,z,a)=>{const c=cos(a),s=sin(a);return new Float32Array([c,0,-s,0,
 const hex=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];
 let F=null;
 class Geo{
- constructor(lod){this.v=[];this.lod=lod}
+ constructor(lod){this.v=[];this.lod=lod;this.k=[];this.shut=0} /* k: per triangle, 1 = face of a closed solid */
  vert(p,n,c,u,w,m){if(F){p=[F.x+p[0]*F.c+p[2]*F.s,F.y+p[1],F.z-p[0]*F.s+p[2]*F.c];n=[n[0]*F.c+n[2]*F.s,n[1],-n[0]*F.s+n[2]*F.c]}this.v.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],u,w,m)}
  tri(a,b,c,col,m,uv,ns){let n;if(!ns){const ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2],bx=c[0]-a[0],by=c[1]-a[1],bz=c[2]-a[2];n=[ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx];const l=hypot(...n)||1;n=n.map(v=>v/l)}
-  const u=uv||[[0,0],[1,0],[1,1]];[a,b,c].forEach((p,i)=>this.vert(p,ns?ns[i]:n,col,u[i][0],u[i][1],m))}
+  this.k.push(this.shut);const u=uv||[[0,0],[1,0],[1,1]];[a,b,c].forEach((p,i)=>this.vert(p,ns?ns[i]:n,col,u[i][0],u[i][1],m))}
  quad(a,b,c,d,col,m=0,uv){const u=uv||[[0,0],[1,0],[1,1],[0,1]];this.tri(a,b,c,col,m,[u[0],u[1],u[2]]);this.tri(a,c,d,col,m,[u[0],u[2],u[3]])}
  /* box centred at x,z with base y; yaw a */
  box(x,y,z,w,h,d,col,m=0,a=0){if(this.lod){const s=[abs(w),abs(h),abs(d)].sort((p,q)=>p-q);if(s[1]<.12||s[0]<.016)return fineAt(x,z).box(x,y,z,w,h,d,col,m,a)}
   const c=cos(a),s=sin(a),P=(i,j,k)=>[x+i*w/2*c+k*d/2*s,y+j*h,z-i*w/2*s+k*d/2*c];col=typeof col=='number'?hex(col):col;
   const q=(p,r,t,u)=>this.quad(P(...p),P(...r),P(...t),P(...u),col,m);
-  q([-1,0,1],[1,0,1],[1,1,1],[-1,1,1]);q([1,0,-1],[-1,0,-1],[-1,1,-1],[1,1,-1]);q([1,0,1],[1,0,-1],[1,1,-1],[1,1,1]);q([-1,0,-1],[-1,0,1],[-1,1,1],[-1,1,-1]);q([-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]);q([-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1])}
+  this.shut=w>0&&h>0&&d>0&&m!=35?1:0;q([-1,0,1],[1,0,1],[1,1,1],[-1,1,1]);q([1,0,-1],[-1,0,-1],[-1,1,-1],[1,1,-1]);q([1,0,1],[1,0,-1],[1,1,-1],[1,1,1]);q([-1,0,-1],[-1,0,1],[-1,1,1],[-1,1,-1]);q([-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]);q([-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1]);this.shut=0}
  /* tapered tube between two points */
  tube(a,b,r0,r1,col,m=0,n=7){if(this.lod){const r=max(r0,r1);if(r<=.06&&r>=.016)return fineAt(a[0],a[2]).tube(a,b,r0,r1,col,m,n)}
   col=typeof col=='number'?hex(col):col;let d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];const l=hypot(...d)||1;d=d.map(v=>v/l);const up=abs(d[1])>.9?[1,0,0]:[0,1,0];
   let s=[d[1]*up[2]-d[2]*up[1],d[2]*up[0]-d[0]*up[2],d[0]*up[1]-d[1]*up[0]];const sl=hypot(...s);s=s.map(v=>v/sl);const t=[d[1]*s[2]-d[2]*s[1],d[2]*s[0]-d[0]*s[2],d[0]*s[1]-d[1]*s[0]];
+  this.shut=max(r0,r1)<=.16?1:0; /* outward faces; a thin pole's open end is too small to look into */
   for(let i=0;i<n;i++){const N=k=>{const q=k/n*PI*2;return [s[0]*cos(q)+t[0]*sin(q),s[1]*cos(q)+t[1]*sin(q),s[2]*cos(q)+t[2]*sin(q)]},n0=N(i),n1=N(i+1),P=(o,r,v)=>[o[0]+v[0]*r,o[1]+v[1]*r,o[2]+v[2]*r];
-   const A=P(a,r0,n0),B=P(a,r0,n1),C=P(b,r1,n1),D=P(b,r1,n0);this.tri(A,B,C,col,m,null,[n0,n1,n1]);this.tri(A,C,D,col,m,null,[n0,n1,n0])}}
+   const A=P(a,r0,n0),B=P(a,r0,n1),C=P(b,r1,n1),D=P(b,r1,n0);this.tri(A,B,C,col,m,null,[n0,n1,n1]);this.tri(A,C,D,col,m,null,[n0,n1,n0])}this.shut=0}
  /* noisy ellipsoid (rocks, shrubs) */
  blob(x,y,z,rx,ry,rz,col,m=0,j=.3,n=8){col=typeof col=='number'?hex(col):col;const P=(i,k)=>{const u=i/n*PI*2,v=k/(n-2)*PI,q=1+(hash((i%n)*3.1+x,k*7.7+z)-.5)*j*2*(k>0&&k<n-2?1:0);return [x+cos(u)*sin(v)*rx*q,y-cos(v)*ry*q,z+sin(u)*sin(v)*rz*q]};
-  for(let i=0;i<n;i++)for(let k=0;k<n-2;k++){const sh=.85+hash(i+x,k+z)*.3,c2=col.map(v=>v*sh);this.tri(P(i,k),P(i,k+1),P(i+1,k+1),c2,m);this.tri(P(i,k),P(i+1,k+1),P(i+1,k),c2,m)}}
+  this.shut=1;for(let i=0;i<n;i++)for(let k=0;k<n-2;k++){const sh=.85+hash(i+x,k+z)*.3,c2=col.map(v=>v*sh);this.tri(P(i,k),P(i,k+1),P(i+1,k+1),c2,m);this.tri(P(i,k),P(i+1,k+1),P(i+1,k),c2,m)}this.shut=0}
  mesh(){return mesh(new Float32Array(this.v))}
+ /* for scenery the camera is never inside of: drawn with backface culling. A box only ever shows its outer
+    faces; everything else (cards, roofs, paving, wide open tubes) gets a second, reversed copy so it looks as before. */
+ solidMesh(){const v=this.v,more=[];this.k.forEach((shut,t)=>{if(!shut)for(const j of[0,2,1])for(let i=0,o=t*36+j*12;i<12;i++)more.push(v[o+i])});
+  const d=new Float32Array(v.length+more.length);d.set(v);d.set(more,v.length);const m=mesh(d);m.mesh.material=solid_();return m}
 }
+let solidMat;const solid_=()=>solidMat||(solidMat=material(VS,FS,null,{side:THREE.FrontSide}));
 /* every mesh is instanced (plain ones once, at the origin) so one shader serves all */
 const ONE=new THREE.InstancedInterleavedBuffer(new Float32Array([0,0,0,0,1,1,0,0]),8),U={};
 let worldMat;
@@ -52,13 +58,25 @@ const free=b=>b.onUpload(function(){this.array=null}); /* keep the phone's memor
 function object(geo){const o=new THREE.Mesh(geo,worldMat||(worldMat=material(VS,FS)));o.frustumCulled=false;o.matrixAutoUpdate=o.matrixWorldAutoUpdate=false;return o}
 function geometry(attrs,iv,count){const g=new THREE.InstancedBufferGeometry();for(const k in attrs)g.setAttribute(k,attrs[k]);
  g.setAttribute('iP',new THREE.InterleavedBufferAttribute(iv,4,0));g.setAttribute('iS',new THREE.InterleavedBufferAttribute(iv,4,4));g.instanceCount=count;return g}
+/* smaller boxes inside a wide mesh: it is drawn when any one of them can be seen, so a chunk that only
+   pokes a corner of its overall box into view is skipped. Costs no extra draw calls. */
+function partsOf(mn,mx,each){const span=max(mx[0]-mn[0],mx[2]-mn[2]);if(span<16)return null;const S=max(10,span/5),cells=new Map();
+ each((x0,y0,z0,x1,y1,z1)=>{const k=floor((x0+x1)/2/S)*4096+floor((z0+z1)/2/S);let b=cells.get(k);if(!b)cells.set(k,[x0,y0,z0,x1,y1,z1]);else{b[0]=min(b[0],x0);b[1]=min(b[1],y0);b[2]=min(b[2],z0);b[3]=max(b[3],x1);b[4]=max(b[4],y1);b[5]=max(b[5],z1)}});
+ return[...cells.values()]}
 function mesh(data){const b=new THREE.InterleavedBuffer(data,12),A=(n,o)=>new THREE.InterleavedBufferAttribute(b,n,o),
  attrs={position:A(3,0),aP:A(3,0),aN:A(3,3),aC:A(3,6),aU:A(2,9),aM:A(1,11)};
  let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<data.length;i+=12)for(let k=0;k<3;k++){mn[k]=min(mn[k],data[i+k]);mx[k]=max(mx[k],data[i+k])}
- free(b);const geo=geometry(attrs,ONE,1);return{attrs,geo,mesh:object(geo),n:data.length/12,c:mn.map((v,k)=>(v+mx[k])/2),r:hypot(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])/2}}
+ const parts=partsOf(mn,mx,add=>{for(let i=0;i<data.length;i+=36){const A=k=>min(data[i+k],data[i+12+k],data[i+24+k]),B=k=>max(data[i+k],data[i+12+k],data[i+24+k]);add(A(0),A(1),A(2),B(0),B(1),B(2))}});
+ free(b);const geo=geometry(attrs,ONE,1);return{parts,mn,mx,attrs,geo,mesh:object(geo),n:data.length/12,c:mn.map((v,k)=>(v+mx[k])/2),r:hypot(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])/2}}
 /* instanced set: list of [x,y,z,rot,scale,tint] */
 function instanced(base,list){const d=new Float32Array(list.length*8);list.forEach((p,i)=>d.set([p[0],p[1],p[2],p[3],p[4],p[5],hash(p[0],p[2])*6.28,0],i*8));
- const iv=new THREE.InstancedInterleavedBuffer(d,8);free(iv);const geo=geometry(base.attrs,iv,list.length);return{geo,mesh:object(geo),n:base.n,count:list.length}}
+ const iv=new THREE.InstancedInterleavedBuffer(d,8);free(iv);const geo=geometry(base.attrs,iv,list.length);
+ /* box round every placement: any turn of the prototype, its scale, and room for the wind to sway it */
+ const r=max(...[base.mn,base.mx].flatMap(a=>[base.mn,base.mx].map(b=>hypot(a[0],b[2])))),mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+ const boxes=list.map(p=>{const s=p[4],R=r*s+1;return[p[0]-R,p[1]+base.mn[1]*s-.5,p[2]-R,p[0]+R,p[1]+base.mx[1]*s+.5,p[2]+R]});
+ for(const b of boxes)for(let k=0;k<3;k++){mn[k]=min(mn[k],b[k]);mx[k]=max(mx[k],b[k+3])}
+ const parts=partsOf(mn,mx,add=>{for(const b of boxes)add(...b)});
+ return{parts,mn,mx,geo,mesh:object(geo),n:base.n,count:list.length}}
 
 /* ---------- shaders ---------- */
 function material(vs,fs,extra,opt){const head='precision highp float;precision highp int;precision highp sampler2DShadow;\n';

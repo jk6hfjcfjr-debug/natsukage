@@ -12,7 +12,7 @@ function schoolWindows(g,x,y,z,w){ /* a bay of sliding windows with a high trans
  g.box(x,y,z,w,1.75,.06,0x8aa2ac,7);for(let k=0;k<=4;k++)g.box(x-w/2+k*w/4,y-.03,z+.02,.055,1.81,.08,0xc9ced0,15);
  for(const h of[0,1.28,1.75])g.box(x,y+h-.03,z+.02,w+.08,.065,.1,0xc9ced0,15);g.box(x,y-.14,z+.08,w+.18,.08,.22,0xb8b4a8,3)}
 function mainBlock(g){const X=-8,Z=-17,W=56,D=9,F_=3.5,H=F_*3,zf=Z+D/2,zb=Z-D/2,wallC=0xe9e4d2,band=0xb86a4c,rail=0xd5dad8;
- solid(g,X,0,Z,W,H,D,wallC,10);g.box(X,-.2,Z,W+.2,.75,D+.2,0x9a968a,3);
+ solid(g,X,0,Z,W,H,D,wallC,10);occluder(X,0,Z,W,H,D);g.box(X,-.2,Z,W+.2,.75,D+.2,0x9a968a,3);
  g.box(X,H,Z,W+.5,.28,D+.5,0xbdb8a8,3);
  for(const[dz,w,d]of[[D/2,W+.5,.18],[-D/2,W+.5,.18]])g.box(X,H+.28,Z+dz,w,.42,d,wallC,10);for(const s of[-1,1])g.box(X+s*W/2,H+.28,Z,.18,.42,D+.5,wallC,10);
  meshFence(g,X-W/2+.5,zf-.4,X+W/2-.5,zf-.4,H+.28,1.4,false);
@@ -43,7 +43,7 @@ function mainBlock(g){const X=-8,Z=-17,W=56,D=9,F_=3.5,H=F_*3,zf=Z+D/2,zb=Z-D/2,
  board(g,X,3.5,ez+3.2,4.6,.62,TSG.schoolH,0,false);
  act(X,1.4,ez+1.2,'昇降口をのぞく',()=>panel('昇降口','ずらりと並んだ下駄箱に\n上履きがまばらに残っている。\n\n廊下の奥からピアノの音がする。'))}
 function gym(g){const X=32,Z=-10,W=17,D=26,H=6,R=2.6,wallC=0xe4ded0,zf=Z+D/2,zb=Z-D/2,N=12;
- solid(g,X,0,Z,W,H,D,wallC,10);g.box(X,-.2,Z,W+.2,.8,D+.2,0x8c887c,3);
+ solid(g,X,0,Z,W,H,D,wallC,10);occluder(X,0,Z,W,H,D);g.box(X,-.2,Z,W+.2,.8,D+.2,0x8c887c,3);
  const Y=t=>H+sin(t*PI)*R;
  for(let i=0;i<N;i++){const a=i/N,b=(i+1)/N,xa=X-W/2-.4+(W+.8)*a,xb=X-W/2-.4+(W+.8)*b,ya=Y(a),yb=Y(b);
   g.quad([xa,ya,zf+.5],[xb,yb,zf+.5],[xb,yb,zb-.5],[xa,ya,zb-.5],hex(0x5c7c8c),15);

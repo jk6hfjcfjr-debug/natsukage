@@ -191,7 +191,7 @@ function heisei(L){const{w,d}=L,g=geoAt(L.x,L.z),x1=w/2,fz=d/2,y=.45,H1=2.7,H2=2
  let up=[0xe9e2cf,0xd9dcd8,0xe6d3bd,0xcfd8dc,0xf0eee6,0xd8c9a8][v],low=[0x9a7058,0x8d9094,0xb89a80,0x7c8890,0xc8bca8,0x8a6a50][v],rc=hex([0x3b4048,0x4a5568,0x6a3b32,0x3f4f4a,0x55585e,0x7a4638][floor(rnd()*6)]),tile=v%2==0;
  if(look)rc=hex(look.roof);const shape=look?look.shape:0,balcony=!look||look.balcony;
  g.box(0,-.6,0,w+.1,1.05,d+.1,0x9c988e,15);for(let u=-x1+1;u<x1;u+=1.8)g.box(u,.1,fz+.06,.36,.18,.02,0x222222,4);
- solid(g,0,y,0,w,H1,d,low,15);solid(g,0,y+H1,0,w,H2,d,up,15);
+ solid(g,0,y,0,w,H1,d,low,15);solid(g,0,y+H1,0,w,H2,d,up,15);occluder(0,y,0,w,H1+H2,d);
  /* siding courses and corner trim */
  for(let k=1;k<(tile?11:6);k++){const yy=y+k*H1/(tile?11:6);g.box(0,yy,0,w+.012,.012,d+.012,tile?0xd0c4b4:0x6a645c,15)}
  for(let k=1;k<6;k++)g.box(0,y+H1+k*.43,0,w+.01,.01,d+.01,0xb4b0a4,15);
@@ -230,7 +230,7 @@ function heisei(L){const{w,d}=L,g=geoAt(L.x,L.z),x1=w/2,fz=d/2,y=.45,H1=2.7,H2=2
  antenna(dtl(),shed||front||hip?0:x1*.55,ry-.05,shed?fz*.6:0);utilities(dtl(),w,d,y)}
 function shopHouse(L){const{w,d,opt}=L,g=geoAt(L.x,L.z),x1=w/2,fz=d/2,y=.2,H1=2.9,H2=2.45,top=y+H1+H2;
  const wc=hex(opt.wall||0xd9d0bc),rc=hex(opt.roof||0x4d4a4a),k=opt.sign??(opt.name&&opt.name[0]=='駅'?1:0),band=[0x2f5c46,0x8a3426,0x2a4a7a,0x8a6420][k%4];
- g.box(0,-.6,0,w+.1,.8,d+.1,0x9c988e,15);solid(g,0,y+H1,0,w,H2,d,opt.wall||0xd9d0bc,15);
+ g.box(0,-.6,0,w+.1,.8,d+.1,0x9c988e,15);solid(g,0,y+H1,0,w,H2,d,opt.wall||0xd9d0bc,15);occluder(0,y+H1,0,w,H2,d);
  /* open shop front and a room you can walk into */
  shell(g,{x1,zb:-fz,zf:fz,y,H:H1,out:opt.wall||0xd9d0bc,floor:k%2?0x7a5a3a:0x8d8a82,fm:k%2?1:0});
  furnish(I=>fitShop(I,tradeOf(opt.name||''),opt.name||'',{x1:x1-.14,zb:-fz+.02,zf:fz,y,H:H1}));
